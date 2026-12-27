@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wireframe — Website Giặt Sấy Tấn Nhi (Đà Nẵng)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Wireframe mode styling */
+    .mode-wireframe .wf-surface {
+      background: #ffffff !important;
+      border: 1.5px dashed #94a3b8 !important;
+      color: #1e293b !important;
+      box-shadow: none !important;
+    }
+    .mode-wireframe .wf-hero-bg {
+      background: repeating-linear-gradient(
+        -45deg,
+        #f8fafc,
+        #f8fafc 10px,
+        #f1f5f9 10px,
+        #f1f5f9 20px
+      ) !important;
+      border-bottom: 1.5px dashed #94a3b8 !important;
+    }
+    .mode-wireframe .wf-btn-primary {
+      background: #334155 !important;
+      color: #ffffff !important;
+      border: 1.5px solid #1e293b !important;
+    }
+    .mode-wireframe .wf-btn-secondary {
+      background: #ffffff !important;
+      color: #1e293b !important;
+      border: 1.5px dashed #64748b !important;
+    }
+    .mode-wireframe .wf-badge {
+      background: #f1f5f9 !important;
+      color: #334155 !important;
+      border: 1px dashed #94a3b8 !important;
+    }
+    .mode-wireframe .wf-accent-box {
+      background: #f8fafc !important;
+      border: 2px solid #334155 !important;
+      color: #0f172a !important;
+    }
+    .mode-wireframe .wf-img-placeholder {
+      background: #e2e8f0 !important;
+      border: 1.5px dashed #64748b !important;
+      position: relative;
+    }
+    .mode-wireframe .wf-tag {
+      display: inline-flex;
+    }
+
+    /* Color preview mode styling */
+    .mode-color .wf-hero-bg {
+      background: linear-gradient(180deg, #EBF6FC 0%, #F5FAFD 65%, #FFFFFF 100%);
+    }
+    .mode-color .wf-surface {
+      background: #ffffff;
+      border: 1px solid #E2E8F0;
+      box-shadow: 0 8px 24px -8px rgba(14, 134, 200, 0.10);
+    }
+    .mode-color .wf-btn-primary {
+      background: #0E86C8;
+      color: #ffffff;
+    }
+    .mode-color .wf-btn-primary:hover {
+      background: #0B6DA4;
+    }
+    .mode-color .wf-btn-secondary {
+      background: #ffffff;
+      color: #0F2942;
+      border: 1px solid #CBD5E1;
+    }
+    .mode-color .wf-badge {
+      background: #ECFDF5;
+      color: #059669;
+      border: 1px solid #A7F3D0;
+    }
+    .mode-color .wf-accent-box {
+      background: #FEF9E7;
+      border: 2px solid #FBBF24;
+      color: #0F2942;
+    }
+    .mode-color .wf-img-placeholder {
+      background: linear-gradient(135deg, #DBEAFE 0%, #E0F2FE 50%, #FEF3C7 100%);
+      border: 1px solid #BAE6FD;
+    }
+    .mode-color .wf-tag {
+      display: inline-flex;
+      opacity: 0.75;
+    }
+
+    .wf-cross {
+      background-image:
+        linear-gradient(to top right, transparent calc(50% - 1px), rgba(100,116,139,0.28), transparent calc(50% + 1px)),
+        linear-gradient(to bottom right, transparent calc(50% - 1px), rgba(100,116,139,0.28), transparent calc(50% + 1px));
+    }
+    .mode-color .wf-cross {
+      background-image: none;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+
+  <!-- Top Control Bar -->
+  <div class="sticky top-0 z-50 bg-[var(--card)] border-b border-[var(--border)] px-4 py-3">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="text-sm font-bold text-[var(--foreground)] flex items-center gap-2">
+          <span>📐 Wireframe — Website Giặt Sấy Tấn Nhi (Đà Nẵng)</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+          Bấm chuyển giữa <strong>Khung Wireframe</strong> / <strong>Phối màu</strong>, <strong>Desktop</strong> / <strong>Mobile</strong> và <strong>VI / EN</strong> để duyệt bố cục.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs">
+        <!-- Mode Toggle -->
+        <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)]">
+          <button id="btn-wireframe" onclick="setMode('wireframe')" class="px-2.5 py-1.5 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
+            Khung Wireframe
+          </button>
+          <button id="btn-color" onclick="setMode('color')" class="px-2.5 py-1.5 rounded-md font-medium text-[var(--muted-foreground)]">
+            Xem Phối Màu
+          </button>
+        </div>
+
+        <!-- Viewport Toggle -->
+        <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)]">
+          <button id="btn-desktop" onclick="setViewport('desktop')" class="px-2.5 py-1.5 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
+            Desktop
+          </button>
+          <button id="btn-mobile" onclick="setViewport('mobile')" class="px-2.5 py-1.5 rounded-md font-medium text-[var(--muted-foreground)]">
+            Mobile (390px)
+          </button>
+        </div>
+
+        <!-- Language Toggle -->
+        <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--background)]">
+          <button id="btn-vi" onclick="setLang('vi')" class="px-2.5 py-1.5 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]">
+            VI
+          </button>
+          <button id="btn-en" onclick="setLang('en')" class="px-2.5 py-1.5 rounded-md font-medium text-[var(--muted-foreground)]">
+            EN
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Canvas Container -->
+  <div class="p-4 sm:p-6 flex justify-center">
+    <div id="wireframe-frame" class="mode-wireframe w-full max-w-5xl rounded-2xl border border-[var(--border)] bg-white text-[#0F2942] overflow-hidden shadow-sm transition-all duration-300">
+
+      <!-- Browser Chrome Bar -->
+      <div class="bg-slate-100 border-b border-slate-200 px-4 py-2 flex items-center justify-between text-xs text-slate-500">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-md px-4 py-0.5 font-mono text-[11px] text-slate-500">
+          giatsaytannhi.vn
+        </div>
+        <span class="font-mono text-[11px]" id="viewport-label">Desktop • 1280px</span>
+      </div>
+
+      <!-- [01] STICKY HEADER -->
+      <section class="relative px-4 sm:px-6 py-3.5 bg-white border-b border-slate-200">
+        <div class="wf-tag items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-white mb-2">
+          [01] Sticky Header
+        </div>
+        <div class="flex items-center justify-between gap-3">
+          <!-- Logo -->
+          <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-lg border-2 border-[#0E86C8] bg-[#EBF6FC] flex items-center justify-center shrink-0">
+              <div class="w-5 h-5 rounded-full border-2 border-[#0E86C8] flex items-end justify-center overflow-hidden">
+                <div class="w-full h-2.5 bg-[#0E86C8]/60"></div>
+              </div>
+            </div>
+            <div>
+              <div class="font-extrabold text-sm leading-tight tracking-tight" data-i18n="brand">GIẶT SẤY TẤN NHI</div>
+              <div class="text-[11px] text-slate-500 leading-tight" data-i18n="sloganShort">Giá Cả Hợp Lý • Phục Vụ Tận Tình</div>
+            </div>
+          </div>
+
+          <!-- Nav Links (hidden in mobile frame) -->
+          <nav class="desktop-only hidden md:flex items-center gap-4 text-xs font-medium text-slate-600">
+            <span class="font-bold text-[#0E86C8]" data-i18n="navHome">Trang Chủ</span>
+            <span data-i18n="navPrice">Bảng Giá</span>
+            <span data-i18n="navCalc">Ước Tính</span>
+            <span data-i18n="navBook">Đặt Lịch</span>
+            <span data-i18n="navFaq">Hỏi Đáp</span>
+          </nav>
+
+          <!-- Header Actions -->
+          <div class="flex items-center gap-2">
+            <span class="desktop-only hidden sm:inline-flex items-center px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700">
+              📞 0704 747 167
+            </span>
+            <span class="px-2 py-1 rounded border border-slate-300 text-[11px] font-bold text-slate-600">VI | EN</span>
+            <span class="wf-btn-primary px-3 py-1.5 rounded-lg text-xs font-bold" data-i18n="ctaHeader">Đặt Giặt Ngay</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- [02] HERO SECTION -->
+      <section class="wf-hero-bg px-4 sm:px-8 py-8">
+        <div class="wf-tag items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-white mb-4">
+          [02] Hero Section — Thông điệp chính + 3 Cam kết + CTA
+        </div>
+        <div class="hero-grid grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+          <!-- Left Copy -->
+          <div class="md:col-span-7 space-y-4">
+            <div class="wf-badge inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold">
+              ✨ <span data-i18n="heroBadge">GIẶT SẤY ĐÀ NẴNG • GIAO NHẬN TẬN NƠI</span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight tracking-tight" data-i18n="heroTitle">
+              GIẶT SẠCH THƠM THO, GIAO NHẬN TẬN CỬA CHỈ TRONG 4H
+            </h1>
+            <p class="text-sm text-slate-600 leading-relaxed" data-i18n="heroSub">
+              Giặt Sấy Tấn Nhi — Giá cả hợp lý, phục vụ tận tình. Đảm bảo giặt riêng từng mẻ, sấy thơm gấp gọn, giao nhận tận nhà & lễ tân khách sạn khắp Đà Nẵng.
+            </p>
+            <div class="flex flex-wrap gap-x-4 gap-y-2 text-xs font-semibold text-slate-700">
+              <span>✓ <span data-i18n="trust1">Đảm bảo giặt riêng từng mẻ</span></span>
+              <span>✓ <span data-i18n="trust2">Đồ thường chỉ từ 10k/kg</span></span>
+              <span>✓ <span data-i18n="trust3">Freeship đơn từ 5kg</span></span>
+            </div>
+            <div class="flex flex-wrap gap-3 pt-1">
+              <div class="wf-btn-primary px-4 py-2.5 rounded-xl text-xs font-bold" data-i18n="heroCta1">Đặt Lịch Nhận Đồ Ngay →</div>
+              <div class="wf-btn-secondary px-4 py-2.5 rounded-xl text-xs font-bold" data-i18n="heroCta2">Ước tính giá & cân nặng</div>
+            </div>
+          </div>
+
+          <!-- Right Visual Placeholder -->
+          <div class="md:col-span-5">
+            <div class="wf-img-placeholder wf-cross rounded-2xl aspect-[4/3] p-4 flex flex-col items-center justify-center text-center">
+              <div class="bg-white/90 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700">
+                🖼️ Ảnh Hero sáng sủa<br/>
+                <span class="font-normal text-[11px] text-slate-500">(Không gian tiệm sạch + quần áo gấp gọn)</span>
+              </div>
+              <div class="mt-3 wf-badge px-2.5 py-1 rounded-full text-[11px] font-bold">
+                ⚡ Lấy nhanh 4H • Mỹ Khê / Hải Châu
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- [03] INTERACTIVE 3-CARD HUB -->
+      <section class="px-4 sm:px-8 py-8 bg-slate-50/70 border-b border-slate-200">
+        <div class="wf-tag items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-white mb-2">
+          [03] Cụm 3 Thẻ Tương Tác Chính (Liên kết dữ liệu trực tiếp với nhau)
+        </div>
+        <h2 class="text-center text-lg sm:text-xl font-extrabold mb-5" data-i18n="hubTitle">
+          ƯỚC TÍNH GIÁ • ĐẶT LỊCH ZALO • CHỌN MÙI HƯƠNG
+        </h2>
+
+        <div class="hub-grid grid grid-cols-1 md:grid-cols-3 gap-4">
+          <!-- Card A: Quick Price Estimator -->
+          <div class="wf-surface rounded-2xl p-4 flex flex-col justify-between space-y-3">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <div class="text-xs font-extrabold uppercase tracking-wide" data-i18n="card1Title">1. Ước tính giá nhanh</div>
+                <span class="text-[11px] text-slate-500 font-mono">≤3kg: 30k</span>
+              </div>
+
+              <!-- Interactive Demo Controls -->
+              <div class="space-y-2 text-xs">
+                <div class="flex items-center justify-between py-1.5 border-b border-slate-100">
+                  <div>
+                    <div class="font-semibold" data-i18n="itemRegular">Quần áo thường (kg)</div>
+                    <div class="text-[11px] text-slate-500" data-i18n="itemRegularRule">≤3kg đồng giá 30k • >3kg: 10k/kg</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="adj('kg', -1)" class="w-6 h-6 rounded border border-slate-300 font-bold">-</button>
+                    <span id="val-kg" class="w-6 text-center font-bold tabular-nums">4</span>
+                    <button onclick="adj('kg', 1)" class="w-6 h-6 rounded border border-slate-300 font-bold">+</button>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between py-1.5 border-b border-slate-100">
+                  <div>
+                    <div class="font-semibold" data-i18n="itemBlanket">Chăn bông / Mền</div>
+                    <div class="text-[11px] text-slate-500">60.000đ / cái</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="adj('blanket', -1)" class="w-6 h-6 rounded border border-slate-300 font-bold">-</button>
+                    <span id="val-blanket" class="w-6 text-center font-bold tabular-nums">1</span>
+                    <button onclick="adj('blanket', 1)" class="w-6 h-6 rounded border border-slate-300 font-bold">+</button>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between py-1.5">
+                  <div>
+                    <div class="font-semibold" data-i18n="itemShoes">Giày thể thao</div>
+                    <div class="text-[11px] text-slate-500">50.000đ / đôi</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="adj('shoes', -1)" class="w-6 h-6 rounded border border-slate-300 font-bold">-</button>
+                    <span id="val-shoes" class="w-6 text-center font-bold tabular-nums">0</span>
+                    <button onclick="adj('shoes', 1)" class="w-6 h-6 rounded border border-slate-300 font-bold">+</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-center space-y-1.5">
+              <div class="text-xs font-bold" id="est-summary">Ước tính: ~5.5 kg • Tạm tính: 100.000đ</div>
+              <div id="est-freeship" class="wf-badge inline-block px-2 py-0.5 rounded-full text-[11px] font-bold">
+                ✓ ĐỦ ĐIỀU KIỆN FREESHIP!
+              </div>
+              <div class="text-[11px] text-slate-500 pt-0.5">↓ Tự động chuyển sang form đặt lịch</div>
+            </div>
+          </div>
+
+          <!-- Card B: Quick Booking to Zalo / WhatsApp -->
+          <div class="wf-surface rounded-2xl p-4 flex flex-col justify-between space-y-3">
+            <div class="space-y-2.5">
+              <div class="text-xs font-extrabold uppercase tracking-wide" data-i18n="card2Title">2. Đặt lịch giao nhận tận nơi</div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="px-2.5 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-400" data-i18n="phName">Tên của bạn</div>
+                <div class="px-2.5 py-2 rounded-lg border border-slate-300 bg-slate-50 text-slate-400" data-i18n="phPhone">Số điện thoại</div>
+              </div>
+              <div class="px-2.5 py-2 rounded-lg border border-slate-300 bg-slate-50 text-xs text-slate-600 flex justify-between">
+                <span data-i18n="phDistrict">Quận Sơn Trà / Biển Mỹ Khê</span>
+                <span>▾</span>
+              </div>
+              <div class="px-2.5 py-2 rounded-lg border border-slate-300 bg-slate-50 text-xs text-slate-400" data-i18n="phAddr">
+                Địa chỉ nhà / Tên khách sạn & số phòng
+              </div>
+              <div class="px-2.5 py-2 rounded-lg border border-slate-300 bg-slate-50 text-xs text-slate-600 flex justify-between">
+                <span data-i18n="phTime">🕒 Lấy ngay trong 30 phút</span>
+                <span>▾</span>
+              </div>
+              <div class="text-[11px] bg-slate-100 rounded-lg px-2.5 py-1.5 text-slate-600" id="booking-preview">
+                Đơn: 4kg đồ thường, 1 chăn • Hương Nắng Mai • ~100.000đ
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="wf-btn-primary w-full py-2.5 rounded-xl text-center text-xs font-bold" data-i18n="btnZalo">
+                💬 Gửi đơn qua Zalo (0704 747 167)
+              </div>
+              <div class="wf-btn-secondary w-full py-2 rounded-xl text-center text-xs font-semibold" data-i18n="btnWhatsapp">
+                🟢 Book via WhatsApp (For Tourists)
+              </div>
+            </div>
+          </div>
+
+          <!-- Card C: Scent Picker -->
+          <div class="wf-surface rounded-2xl p-4 flex flex-col justify-between space-y-3">
+            <div class="space-y-3">
+              <div class="text-xs font-extrabold uppercase tracking-wide" data-i18n="card3Title">3. Chọn gu mùi hương nước xả</div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <button onclick="setScent(this, 'Hương Nắng Mai')" class="scent-btn wf-accent-box rounded-xl p-2.5 text-left">
+                  <div class="font-bold" data-i18n="scent1">Hương Nắng Mai</div>
+                  <div class="text-[11px] text-slate-500" data-i18n="scent1Sub">Nắng sớm, tươi mát</div>
+                </button>
+                <button onclick="setScent(this, 'Oải Hương')" class="scent-btn rounded-xl p-2.5 text-left border border-slate-200 bg-white">
+                  <div class="font-bold" data-i18n="scent2">Oải Hương</div>
+                  <div class="text-[11px] text-slate-500" data-i18n="scent2Sub">Hương dịu, thư giãn</div>
+                </button>
+                <button onclick="setScent(this, 'Hương Hoa Cỏ')" class="scent-btn rounded-xl p-2.5 text-left border border-slate-200 bg-white">
+                  <div class="font-bold" data-i18n="scent3">Hương Hoa Cỏ</div>
+                  <div class="text-[11px] text-slate-500" data-i18n="scent3Sub">Tự nhiên, thanh khiết</div>
+                </button>
+                <button onclick="setScent(this, 'Nhạy Cảm / Cho Bé')" class="scent-btn rounded-xl p-2.5 text-left border border-slate-200 bg-white">
+                  <div class="font-bold" data-i18n="scent4">Nhạy Cảm / Bé</div>
+                  <div class="text-[11px] text-slate-500" data-i18n="scent4Sub">Không mùi, dịu lành</div>
+                </button>
+              </div>
+            </div>
+            <div class="text-[11px] text-slate-600 flex items-center gap-1.5 pt-2 border-t border-slate-100">
+              <span>✓</span>
+              <span data-i18n="scentNote">Sấy thơm bằng giấy sấy cao cấp • Lưu hương bền lâu</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- [04] SERVICES & TRANSPARENT PRICING -->
+      <section class="px-4 sm:px-8 py-8 bg-white border-b border-slate-200">
+        <div class="wf-tag items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-white mb-2">
+          [04] Bảng Giá Minh Bạch (Khung giá 10.000đ – 100.000đ tùy loại đồ)
+        </div>
+        <div class="text-center mb-5">
+          <h2 class="text-lg font-extrabold" data-i18n="priceTitle">BẢNG GIÁ GIẶT SẤY MINH BẠCH</h2>
+          <p class="text-xs text-slate-500 mt-1" data-i18n="priceSub">Giá chỉ từ 10.000đ – 100.000đ tùy loại đồ • Không phát sinh chi phí ẩn</p>
+        </div>
+
+        <div class="price-grid grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+          <div class="wf-surface rounded-xl p-4 space-y-1.5">
+            <div class="font-bold text-slate-500" data-i18n="p1Label">ĐỒ THƯỜNG (≤ 3KG)</div>
+            <div class="text-xl font-extrabold">30.000đ<span class="text-xs font-normal text-slate-500"> / mẻ</span></div>
+            <p class="text-[11px] text-slate-500" data-i18n="p1Desc">Đồng giá 30k cho mẻ từ 3kg trở xuống. Giặt riêng 1 máy.</p>
+          </div>
+          <div class="wf-accent-box rounded-xl p-4 space-y-1.5">
+            <div class="font-bold" data-i18n="p2Label">ĐỒ THƯỜNG (> 3KG) ⭐</div>
+            <div class="text-xl font-extrabold">10.000đ<span class="text-xs font-normal text-slate-600"> / kg</span></div>
+            <p class="text-[11px] text-slate-600" data-i18n="p2Desc">Tiết kiệm tối đa cho gia đình, sinh viên & khách lưu trú.</p>
+          </div>
+          <div class="wf-surface rounded-xl p-4 space-y-1.5">
+            <div class="font-bold text-slate-500" data-i18n="p3Label">CHĂN MỀN • GA GỐI</div>
+            <div class="text-xl font-extrabold">30k – 100k</div>
+            <p class="text-[11px] text-slate-500" data-i18n="p3Desc">Giặt diệt khuẩn, sấy bông mềm tùy kích thước & chất liệu.</p>
+          </div>
+          <div class="wf-surface rounded-xl p-4 space-y-1.5">
+            <div class="font-bold text-slate-500" data-i18n="p4Label">GIÀY • LẤY NHANH 4H</div>
+            <div class="text-xl font-extrabold">30k – 100k</div>
+            <p class="text-[11px] text-slate-500" data-i18n="p4Desc">Vệ sinh giày thể thao, đồ dày, ưu tiên giao gấp cho khách du lịch.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- [05] PROCESS 4 STEPS & DA NANG AREAS -->
+      <section class="px-4 sm:px-8 py-8 bg-slate-50/70 border-b border-slate-200">
+        <div class="wf-tag items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-white mb-2">
+          [05] Quy Trình 4 Bước & Khu Vực Phục Vụ Đà Nẵng
+        </div>
+        <div class="process-grid grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+          <div class="space-y-3">
+            <h3 class="text-base font-extrabold" data-i18n="procTitle">QUY TRÌNH 4 BƯỚC NHANH GỌN</h3>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div class="wf-surface rounded-xl p-3"><span class="font-extrabold">01.</span> Đặt lịch web / Zalo</div>
+              <div class="wf-surface rounded-xl p-3"><span class="font-extrabold">02.</span> Shipper đến tận nơi</div>
+              <div class="wf-surface rounded-xl p-3"><span class="font-extrabold">03.</span> Giặt riêng & sấy thơm</div>
+              <div class="wf-surface rounded-xl p-3"><span class="font-extrabold">04.</span> Gấp gọn giao tận cửa</div>
+            </div>
+          </div>
+          <div class="space-y-3">
+            <h3 class="text-base font-extrabold" data-i18n="areaTitle">KHU VỰC GIAO NHẬN TẠI ĐÀ NẴNG</h3>
+            <div class="flex flex-wrap gap-2 text-xs">
+              <span class="wf-surface px-3 py-1.5 rounded-full font-semibold">📍 Hải Châu</span>
+              <span class="wf-surface px-3 py-1.5 rounded-full font-semibold">📍 Sơn Trà / Biển Mỹ Khê</span>
+              <span class="wf-surface px-3 py-1.5 rounded-full font-semibold">📍 Ngũ Hành Sơn</span>
+              <span class="wf-surface px-3 py-1.5 rounded-full font-semibold">📍 Thanh Khê</span>
+              <span class="wf-surface px-3 py-1.5 rounded-full font-semibold">📍 Cẩm Lệ</span>
+              <span class="wf-surface px-3 py-1.5 rounded-full font-semibold">📍 Liên Chiểu</span>
+            </div>
+            <p class="text-xs text-slate-500">Hỗ trợ nhận & trả trực tiếp tại lễ tân khách sạn, homestay, căn hộ dịch vụ.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- [06] REVIEWS & FAQ -->
+      <section class="px-4 sm:px-8 py-8 bg-white border-b border-slate-200">
+        <div class="wf-tag items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-slate-800 text-white mb-2">
+          [06] Đánh Giá Khách Hàng (Nội địa + Quốc tế) & Câu Hỏi Thường Gặp
+        </div>
+        <div class="faq-grid grid grid-cols-1 md:grid-cols-2 gap-6 text-xs">
+          <div class="space-y-2.5">
+            <h3 class="text-base font-extrabold">ĐÁNH GIÁ KHÁCH HÀNG</h3>
+            <div class="wf-surface rounded-xl p-3">★★★★★ "Đồ thơm, gấp gọn, giao đúng giờ ở Hải Châu." — <em>Chị Minh (Đà Nẵng)</em></div>
+            <div class="wf-surface rounded-xl p-3">★★★★★ "Super fast 4h pickup at our My Khe hotel!" — <em>Alex (Australia)</em></div>
+          </div>
+          <div class="space-y-2.5">
+            <h3 class="text-base font-extrabold">CÂU HỎI THƯỜNG GẶP (FAQ)</h3>
+            <div class="wf-surface rounded-xl p-3 flex justify-between"><span>Có giặt riêng từng khách không?</span><span>+</span></div>
+            <div class="wf-surface rounded-xl p-3 flex justify-between"><span>Có nhận trả tại lễ tân khách sạn không?</span><span>+</span></div>
+            <div class="wf-surface rounded-xl p-3 flex justify-between"><span>Thanh toán tiền mặt hay chuyển khoản?</span><span>+</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- [07] FOOTER & FLOATING CONTACT -->
+      <footer class="px-4 sm:px-8 py-7 bg-slate-900 text-slate-200 text-xs relative">
+        <div class="wf-tag items-center gap-1 text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-slate-700 text-white mb-3">
+          [07] Footer (2 Hotline + Ảnh Biển Hiệu Gốc + Map) & Cụm Nút Nổi
+        </div>
+        <div class="footer-grid grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div class="space-y-1.5">
+            <div class="text-sm font-extrabold text-white">GIẶT SẤY TẤN NHI — ĐÀ NẴNG</div>
+            <p class="text-slate-400">Giá Cả Hợp Lý – Phục Vụ Tận Tình</p>
+            <p class="text-slate-300 font-semibold pt-1">📞 Hotline / Zalo 1: 0704 747 167</p>
+            <p class="text-slate-300 font-semibold">📞 Hotline / Zalo 2: 0905 704 585</p>
+          </div>
+          <div class="border border-dashed border-slate-600 rounded-xl p-3 flex items-center justify-center text-center text-slate-400">
+            🏷️ Khung hiển thị Biển Hiệu Gốc<br/>(Giặt Sấy Tấn Nhi - Vàng/Xanh)
+          </div>
+          <div class="border border-dashed border-slate-600 rounded-xl p-3 flex items-center justify-center text-center text-slate-400">
+            🗺️ Khung Google Maps<br/>(Địa chỉ tiệm tại Đà Nẵng)
+          </div>
+        </div>
+
+        <!-- Floating buttons preview -->
+        <div class="mt-4 pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+          <span>© 2026 Giặt Sấy Tấn Nhi Đà Nẵng</span>
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-600 text-white">💬 Nút nổi Zalo</span>
+            <span class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-600 text-white">🟢 WhatsApp</span>
+            <span class="px-2.5 py-1 rounded-full bg-slate-800 border border-slate-600 text-white">📞 Gọi ngay</span>
+          </div>
+        </div>
+      </footer>
+
+    </div>
+  </div>
+
+  <script>
+    const state = { mode: 'wireframe', viewport: 'desktop', lang: 'vi', kg: 4, blanket: 1, shoes: 0, scent: 'Hương Nắng Mai' };
+
+    const dict = {
+      vi: {
+        brand: 'GIẶT SẤY TẤN NHI',
+        sloganShort: 'Giá Cả Hợp Lý • Phục Vụ Tận Tình',
+        navHome: 'Trang Chủ', navPrice: 'Bảng Giá', navCalc: 'Ước Tính', navBook: 'Đặt Lịch', navFaq: 'Hỏi Đáp',
+        ctaHeader: 'Đặt Giặt Ngay',
+        heroBadge: 'GIẶT SẤY ĐÀ NẴNG • GIAO NHẬN TẬN NƠI',
+        heroTitle: 'GIẶT SẠCH THƠM THO, GIAO NHẬN TẬN CỬA CHỈ TRONG 4H',
+        heroSub: 'Giặt Sấy Tấn Nhi — Giá cả hợp lý, phục vụ tận tình. Đảm bảo giặt riêng từng mẻ, sấy thơm gấp gọn, giao nhận tận nhà & lễ tân khách sạn khắp Đà Nẵng.',
+        trust1: 'Đảm bảo giặt riêng từng mẻ', trust2: 'Đồ thường chỉ từ 10k/kg', trust3: 'Freeship đơn từ 5kg',
+        heroCta1: 'Đặt Lịch Nhận Đồ Ngay →', heroCta2: 'Ước tính giá & cân nặng',
+        hubTitle: 'ƯỚC TÍNH GIÁ • ĐẶT LỊCH ZALO • CHỌN MÙI HƯƠNG',
+        card1Title: '1. Ước tính giá nhanh', itemRegular: 'Quần áo thường (kg)', itemRegularRule: '≤3kg đồng giá 30k • >3kg: 10k/kg',
+        itemBlanket: 'Chăn bông / Mền', itemShoes: 'Giày thể thao',
+        card2Title: '2. Đặt lịch giao nhận tận nơi', phName: 'Tên của bạn', phPhone: 'Số điện thoại',
+        phDistrict: 'Quận Sơn Trà / Biển Mỹ Khê', phAddr: 'Địa chỉ nhà / Tên khách sạn & số phòng', phTime: '🕒 Lấy ngay trong 30 phút',
+        btnZalo: '💬 Gửi đơn qua Zalo (0704 747 167)', btnWhatsapp: '🟢 Book via WhatsApp (For Tourists)',
+        card3Title: '3. Chọn gu mùi hương nước xả',
+        scent1: 'Hương Nắng Mai', scent1Sub: 'Nắng sớm, tươi mát',
+        scent2: 'Oải Hương', scent2Sub: 'Hương dịu, thư giãn',
+        scent3: 'Hương Hoa Cỏ', scent3Sub: 'Tự nhiên, thanh khiết',
+        scent4: 'Nhạy Cảm / Bé', scent4Sub: 'Không mùi, dịu lành',
+        scentNote: 'Sấy thơm bằng giấy sấy cao cấp • Lưu hương bền lâu',
+        priceTitle: 'BẢNG GIÁ GIẶT SẤY MINH BẠCH', priceSub: 'Giá chỉ từ 10.000đ – 100.000đ tùy loại đồ • Không phát sinh chi phí ẩn',
+        p1Label: 'ĐỒ THƯỜNG (≤ 3KG)', p1Desc: 'Đồng giá 30k cho mẻ từ 3kg trở xuống. Giặt riêng 1 máy.',
+        p2Label: 'ĐỒ THƯỜNG (> 3KG) ⭐', p2Desc: 'Tiết kiệm tối đa cho gia đình, sinh viên & khách lưu trú.',
+        p3Label: 'CHĂN MỀN • GA GỐI', p3Desc: 'Giặt diệt khuẩn, sấy bông mềm tùy kích thước & chất liệu.',
+        p4Label: 'GIÀY • LẤY NHANH 4H', p4Desc: 'Vệ sinh giày thể thao, đồ dày, ưu tiên giao gấp cho khách du lịch.',
+        procTitle: 'QUY TRÌNH 4 BƯỚC NHANH GỌN', areaTitle: 'KHU VỰC GIAO NHẬN TẠI ĐÀ NẴNG'
+      },
+      en: {
+        brand: 'TAN NHI LAUNDRY & DRY',
+        sloganShort: 'Fair Prices • Dedicated Care',
+        navHome: 'Home', navPrice: 'Pricing', navCalc: 'Estimator', navBook: 'Book Now', navFaq: 'FAQ',
+        ctaHeader: 'Book Now',
+        heroBadge: 'DA NANG LAUNDRY • DOOR-TO-DOOR PICKUP',
+        heroTitle: 'FRESH, CLEAN & DELIVERED TO YOUR DOOR IN 4H',
+        heroSub: 'Tan Nhi Laundry — 100% separate wash per customer, neatly folded, fast hotel & home pickup across Da Nang.',
+        trust1: 'Separate wash per customer', trust2: 'Regular clothes from 10k/kg', trust3: 'Freeship from 5kg',
+        heroCta1: 'Schedule Pickup Now →', heroCta2: 'Estimate Price & Weight',
+        hubTitle: 'PRICE ESTIMATOR • QUICK BOOKING • SCENT PICKER',
+        card1Title: '1. Quick Price Estimator', itemRegular: 'Regular Clothes (kg)', itemRegularRule: '≤3kg flat 30k • >3kg: 10k/kg',
+        itemBlanket: 'Blanket / Duvet', itemShoes: 'Sneakers',
+        card2Title: '2. Fast Door-to-Door Booking', phName: 'Your Name', phPhone: 'Phone / WhatsApp',
+        phDistrict: 'Son Tra / My Khe Beach', phAddr: 'Hotel Name & Room / Street Address', phTime: '🕒 Pickup within 30 mins',
+        btnZalo: '💬 Send Order via Zalo (0704 747 167)', btnWhatsapp: '🟢 Book via WhatsApp (Instant)',
+        card3Title: '3. Choose Your Fabric Scent',
+        scent1: 'Morning Sun', scent1Sub: 'Fresh & breezy',
+        scent2: 'Relaxing Lavender', scent2Sub: 'Soft & calming',
+        scent3: 'Botanical Bloom', scent3Sub: 'Pure & natural',
+        scent4: 'Sensitive / Baby', scent4Sub: 'Unscented & gentle',
+        scentNote: 'Premium dryer sheets • Long-lasting freshness',
+        priceTitle: 'TRANSPARENT PRICING', priceSub: '10,000 – 100,000 VND depending on item • No hidden fees',
+        p1Label: 'REGULAR (≤ 3KG)', p1Desc: 'Flat 30,000 VND per batch up to 3kg. Separate machine.',
+        p2Label: 'REGULAR (> 3KG) ⭐', p2Desc: 'Best value for families, long-stay guests & groups.',
+        p3Label: 'BLANKETS & BEDDING', p3Desc: 'Deep sanitized wash & fluffy dry depending on size.',
+        p4Label: 'SHOES & 4H EXPRESS', p4Desc: 'Sneaker cleaning & urgent 4-hour hotel turnaround.',
+        procTitle: '4 SIMPLE STEPS', areaTitle: 'DA NANG SERVICE AREAS'
+      }
+    };
+
+    function setActive(activeId, inactiveId) {
+      document.getElementById(activeId).className = 'px-2.5 py-1.5 rounded-md font-semibold bg-[var(--primary)] text-[var(--primary-foreground)]';
+      document.getElementById(inactiveId).className = 'px-2.5 py-1.5 rounded-md font-medium text-[var(--muted-foreground)]';
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      const frame = document.getElementById('wireframe-frame');
+      frame.classList.toggle('mode-wireframe', mode === 'wireframe');
+      frame.classList.toggle('mode-color', mode === 'color');
+      setActive(mode === 'wireframe' ? 'btn-wireframe' : 'btn-color', mode === 'wireframe' ? 'btn-color' : 'btn-wireframe');
+    }
+
+    function setViewport(vp) {
+      state.viewport = vp;
+      const frame = document.getElementById('wireframe-frame');
+      const label = document.getElementById('viewport-label');
+      const grids = frame.querySelectorAll('.hero-grid, .hub-grid, .price-grid, .process-grid, .faq-grid, .footer-grid');
+      const desktopOnly = frame.querySelectorAll('.desktop-only');
+
+      if (vp === 'mobile') {
+        frame.classList.remove('max-w-5xl');
+        frame.classList.add('max-w-[390px]');
+        label.textContent = 'Mobile • 390px';
+        grids.forEach(g => { g.style.gridTemplateColumns = '1fr'; });
+        desktopOnly.forEach(el => { el.style.display = 'none'; });
+      } else {
+        frame.classList.remove('max-w-[390px]');
+        frame.classList.add('max-w-5xl');
+        label.textContent = 'Desktop • 1280px';
+        grids.forEach(g => { g.style.gridTemplateColumns = ''; });
+        desktopOnly.forEach(el => { el.style.display = ''; });
+      }
+      setActive(vp === 'desktop' ? 'btn-desktop' : 'btn-mobile', vp === 'desktop' ? 'btn-mobile' : 'btn-desktop');
+    }
+
+    function setLang(lang) {
+      state.lang = lang;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[lang][key]) el.textContent = dict[lang][key];
+      });
+      setActive(lang === 'vi' ? 'btn-vi' : 'btn-en', lang === 'vi' ? 'btn-en' : 'btn-vi');
+      recalc();
+    }
+
+    function adj(key, delta) {
+      state[key] = Math.max(0, state[key] + delta);
+      document.getElementById('val-' + key).textContent = state[key];
+      recalc();
+    }
+
+    function setScent(btn, name) {
+      state.scent = name;
+      document.querySelectorAll('.scent-btn').forEach(b => {
+        b.classList.remove('wf-accent-box');
+        b.classList.add('border', 'border-slate-200', 'bg-white');
+      });
+      btn.classList.remove('border', 'border-slate-200', 'bg-white');
+      btn.classList.add('wf-accent-box');
+      recalc();
+    }
+
+    function fmt(n) {
+      return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + 'đ';
+    }
+
+    function recalc() {
+      const regPrice = state.kg === 0 ? 0 : (state.kg <= 3 ? 30000 : state.kg * 10000);
+      const total = regPrice + state.blanket * 60000 + state.shoes * 50000;
+      const weight = +(state.kg + state.blanket * 1.5 + state.shoes * 0.6).toFixed(1);
+      const free = weight >= 5 || total >= 100000;
+
+      document.getElementById('est-summary').textContent = state.lang === 'vi'
+        ? `Ước tính: ~${weight} kg • Tạm tính: ${fmt(total)}`
+        : `Est: ~${weight} kg • Subtotal: ${fmt(total)}`;
+
+      const fs = document.getElementById('est-freeship');
+      fs.style.display = free ? 'inline-block' : 'none';
+      fs.textContent = state.lang === 'vi' ? '✓ ĐỦ ĐIỀU KIỆN FREESHIP!' : '✓ FREESHIP ELIGIBLE!';
+
+      document.getElementById('booking-preview').textContent = state.lang === 'vi'
+        ? `Đơn: ${state.kg}kg đồ thường${state.blanket ? ', ' + state.blanket + ' chăn' : ''}${state.shoes ? ', ' + state.shoes + ' giày' : ''} • ${state.scent} • ~${fmt(total)}`
+        : `Order: ${state.kg}kg clothes${state.blanket ? ', ' + state.blanket + ' blanket' : ''}${state.shoes ? ', ' + state.shoes + ' shoes' : ''} • ${state.scent} • ~${fmt(total)}`;
+    }
+
+    recalc();
+  </script>
+</body>
+</html>

@@ -1,0 +1,42 @@
+import { describe, it, expect } from 'vitest';
+import {
+  getAvailablePickupSlots,
+  getDefaultPickupSlotId,
+  isShopOpen,
+} from './businessHours';
+
+describe('businessHours (07:00 - 23:00 VN) & turnaround rules', () => {
+  it('returns true during 07:00 to 22:59 Vietnam time', () => {
+    expect(isShopOpen(new Date('2026-12-27T00:00:00Z'))).toBe(true);
+    expect(isShopOpen(new Date('2026-12-27T15:59:00Z'))).toBe(true);
+  });
+
+  it('returns false from 23:00 to 06:59 Vietnam time', () => {
+    expect(isShopOpen(new Date('2026-12-27T16:00:00Z'))).toBe(false);
+    expect(isShopOpen(new Date('2026-12-27T19:30:00Z'))).toBe(false);
+    expect(isShopOpen(new Date('2026-12-27T23:59:00Z'))).toBe(false);
+  });
+
+  it('allows half-day for <= 10kg while open, and restricts > 10kg to 1 day or more', () => {
+    expect(getDefaultPickupSlotId(true, 5)).toBe('half-day');
+    expect(getAvailablePickupSlots(true, 10).map((s) => s.id)).toEqual([
+      'half-day',
+      'one-day',
+      'more-than-one-day',
+    ]);
+
+    expect(getDefaultPickupSlotId(true, 10.5)).toBe('one-day');
+    expect(getAvailablePickupSlots(true, 12).map((s) => s.id)).toEqual([
+      'one-day',
+      'more-than-one-day',
+    ]);
+  });
+
+  it('restricts overnight pre-orders to 1 day or more', () => {
+    expect(getDefaultPickupSlotId(false, 3)).toBe('one-day');
+    expect(getAvailablePickupSlots(false, 3).map((s) => s.id)).toEqual([
+      'one-day',
+      'more-than-one-day',
+    ]);
+  });
+});

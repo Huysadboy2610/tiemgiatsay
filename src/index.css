@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-ocean: #0E86C8;
+  --color-ocean-dark: #0B6DA4;
+  --color-navy: #0F2942;
+  --color-slate-body: #475569;
+  --color-amber-sun: #F59E0B;
+  --color-amber-border: #FBBF24;
+  --color-amber-tint: #FEF9E7;
+  --color-mint: #10B981;
+  --color-mint-dark: #059669;
+  --color-mint-tint: #ECFDF5;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: #0F2942;
+  background-color: #ffffff;
+}
+
+.hero-sky-gradient {
+  background: linear-gradient(180deg, #E3F3FC 0%, #ECF7FD 55%, #E7F4FC 100%);
+}
+
+.soft-card-shadow {
+  box-shadow: 0 12px 32px -12px rgba(14, 134, 200, 0.14), 0 2px 6px -1px rgba(15, 41, 66, 0.04);
+}

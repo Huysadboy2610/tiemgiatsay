@@ -1,0 +1,316 @@
+import type { Language } from '../config/shop';
+
+export const TRANSLATIONS = {
+  vi: {
+    nav: {
+      home: 'Trang Chủ',
+      pricing: 'Dịch Vụ & Bảng Giá',
+      estimator: 'Ước Tính Giá',
+      booking: 'Đặt Lịch',
+      process: 'Quy Trình',
+      faq: 'Hỏi Đáp',
+      contact: 'Liên Hệ',
+      bookNow: 'ĐẶT GIẶT NGAY',
+    },
+    hero: {
+      badge: 'DỊCH VỤ GIẶT SẤY ĐÀ NẴNG • GIAO NHẬN TẬN NƠI',
+      titleLine1: 'GIẶT SẠCH THƠM THO,',
+      titleLine2: 'GIAO NHẬN TẬN CỬA CHỈ TRONG 4H',
+      subtitle:
+        'Giặt Sấy Tấn Nhi — Giá cả hợp lý, phục vụ tận tình. Đảm bảo giặt riêng từng mẻ, sấy thơm gấp gọn, shipper đến lấy tận nhà & lễ tân khách sạn khắp Đà Nẵng.',
+      trust1: 'Đảm bảo giặt riêng từng mẻ',
+      trust2: 'Đồ thường chỉ từ 10k/kg',
+      trust3: 'Freeship đơn từ 5kg',
+      ctaPrimary: 'Đặt Lịch Nhận Đồ Ngay',
+      ctaSecondary: 'Ước tính giá & cân nặng',
+      visualTag: 'Nhanh – Sạch – Thơm • Giao nhận 4H',
+      visualCaption: 'Giặt riêng 1 máy / 1 khách • Lưu hương bền lâu',
+    },
+    hub: {
+      sectionTitle: 'TÍNH NĂNG TIỆN LỢI — ĐẶT GIẶT TRONG 30 GIÂY',
+      sectionSubtitle:
+        'Tự ước tính chi phí minh bạch, chọn mùi hương yêu thích và gửi thẳng đơn sang Zalo hoặc WhatsApp.',
+      estimatorTitle: 'ƯỚC TÍNH GIÁ NHANH',
+      regularLabel: 'Quần áo thường (kg)',
+      regularRule: '≤ 3kg đồng giá 30k • > 3kg: 10k/kg',
+      estimatedWeight: 'Ước tính',
+      subtotal: 'Tạm tính',
+      emptyNote: 'Chưa chọn đồ — Tiệm sẽ cân thực tế khi nhận',
+      freeshipBadge: 'ĐỦ ĐIỀU KIỆN FREESHIP GIAO NHẬN!',
+      freeshipHint: 'Thêm để đạt từ 5kg hoặc 100.000đ nhận Freeship',
+      applyToBooking: 'Đặt giặt số lượng này',
+      bookingTitle: 'ĐẶT LỊCH GIAO NHẬN TẬN NƠI',
+      namePlaceholder: 'Tên của bạn *',
+      phonePlaceholder: 'Số điện thoại / Zalo *',
+      addressPlaceholder: 'Địa chỉ nhà / Tên khách sạn & số phòng *',
+      summaryLabel: 'Tóm tắt đơn:',
+      sendZalo: 'Gửi đơn qua Zalo (0704 747 167)',
+      sendWhatsapp: 'Đặt qua WhatsApp (Cho khách quốc tế)',
+      copiedToast:
+        'Đã sao chép nội dung đơn hàng! Mở Zalo và bấm Dán (Paste) để gửi ngay cho Tiệm Giặt Sấy Tấn Nhi.',
+      fallbackCopyTitle: 'Sao chép nội dung đơn dưới đây để dán vào Zalo:',
+      copyAgain: 'Sao chép lại',
+      scentTitle: 'CHỌN GU MÙI HƯƠNG NƯỚC XẢ',
+      scentFooter: 'Sấy thơm bằng giấy sấy cao cấp • Dịu nhẹ cho mọi loại vải',
+      validationAlert: 'Vui lòng nhập tên, số điện thoại và địa chỉ nhận đồ nhé!',
+    },
+    pricing: {
+      badge: 'GIÁ CẢ HỢP LÝ — KHÔNG PHÁT SINH',
+      title: 'DỊCH VỤ & BẢNG GIÁ MINH BẠCH',
+      subtitle:
+        'Giá trọn gói từ 10.000đ – 100.000đ tùy loại đồ. Cân minh bạch, giặt riêng từng khách.',
+      cards: [
+        {
+          tag: 'PHỔ BIẾN',
+          title: 'Đồ Thường (≤ 3kg)',
+          price: '30.000đ',
+          unit: '/ mẻ',
+          desc: 'Đồng giá 30k cho đơn từ 3kg trở xuống. Đảm bảo giặt riêng 1 máy, sấy khô & gấp gọn.',
+          highlight: false,
+        },
+        {
+          tag: 'TIẾT KIỆM NHẤT',
+          title: 'Đồ Thường (> 3kg)',
+          price: '10.000đ',
+          unit: '/ kg',
+          desc: 'Chỉ 10k mỗi kg cho đơn từ 3kg trở lên (4kg = 40k, 5kg = 50k). Rất hợp gia đình & sinh viên.',
+          highlight: true,
+        },
+        {
+          tag: 'CHĂM SÓC KỸ',
+          title: 'Chăn Mền • Ga Gối',
+          price: '30k – 100k',
+          unit: '/ món',
+          desc: 'Giặt diệt khuẩn, khử mùi ẩm mốc, sấy bông mềm cho chăn bông, mền, ga giường, rèm cửa.',
+          highlight: false,
+        },
+        {
+          tag: 'KHÁCH DU LỊCH',
+          title: 'Giày • Lấy Nhanh 4H',
+          price: '30k – 100k',
+          unit: '/ món',
+          desc: 'Vệ sinh giày thể thao, áo khoác dày & dịch vụ giặt gấp lấy trong 4 giờ tận lễ tân khách sạn.',
+          highlight: false,
+        },
+      ],
+    },
+    process: {
+      title: 'QUY TRÌNH 4 BƯỚC NHANH GỌN',
+      steps: [
+        { num: '01', title: 'Đặt lịch trên web / Zalo', desc: 'Chọn đồ, mùi hương và khung giờ lấy chỉ mất 30 giây.' },
+        { num: '02', title: 'Shipper đến tận nơi', desc: 'Nhận đồ tận nhà hoặc lễ tân khách sạn/homestay tại Đà Nẵng.' },
+        { num: '03', title: 'Giặt riêng & sấy thơm', desc: '100% giặt riêng từng mẻ, sấy nhiệt chuẩn & lưu hương bền lâu.' },
+        { num: '04', title: 'Gấp gọn giao tận cửa', desc: 'Đóng gói sạch sẽ, giao đúng hẹn chỉ từ 4 giờ.' },
+      ],
+      areaTitle: 'KHU VỰC GIAO NHẬN TẠI ĐÀ NẴNG',
+      areaSubtitle:
+        'Hỗ trợ giao nhận tận nhà, chung cư, ký túc xá và lễ tân khách sạn/homestay khu vực trung tâm & biển Mỹ Khê.',
+      areaNote: 'Freeship đơn từ 5kg hoặc từ 100.000đ • Nhắn Zalo gửi vị trí siêu tiện!',
+    },
+    reviewsFaq: {
+      reviewsTitle: 'KHÁCH HÀNG NÓI GÌ VỀ TẤN NHI',
+      reviews: [
+        {
+          name: 'Chị Ngọc Minh',
+          role: 'Khách gia đình • Hải Châu, Đà Nẵng',
+          text: 'Quần áo giặt riêng sạch sẽ, gấp rất gọn và mùi Hương Nắng Mai thơm nhẹ dễ chịu. Đặt qua Zalo có người tới lấy tận nhà cực tiện!',
+        },
+        {
+          name: 'Alex Morgan',
+          role: 'Tourist • My Khe Beach Hotel',
+          text: 'Super fast laundry service in Da Nang! Dropped off at our hotel reception and got everything back fresh, dry, and neatly folded in 4 hours.',
+        },
+        {
+          name: 'Bạn Hoàng Nam',
+          role: 'Sinh viên • Thanh Khê, Đà Nẵng',
+          text: 'Giá sinh viên cực mềm, hơn 3kg chỉ 10k/kg mà sấy khô cong không bị hôi ẩm ngày mưa Đà Nẵng.',
+        },
+      ],
+      faqTitle: 'CÂU HỎI THƯỜNG GẶP',
+      faqs: [
+        {
+          q: 'Tiệm có đảm bảo giặt riêng từng khách không?',
+          a: 'Có! Giặt Sấy Tấn Nhi cam kết 100% giặt riêng từng mẻ (1 khách / 1 máy), tuyệt đối không giặt chung đồ với khách khác.',
+        },
+        {
+          q: 'Cách tính giá đồ thường cụ thể như thế nào?',
+          a: 'Đồ thường từ 3kg trở xuống đồng giá 30.000đ/mẻ. Từ 3kg trở lên chỉ 10.000đ/kg (ví dụ 4kg = 40.000đ, 5kg = 50.000đ). Các món đặc biệt như chăn mền, giày từ 30.000đ – 100.000đ tùy loại.',
+        },
+        {
+          q: 'Khách du lịch ở khách sạn/homestay có giao nhận tận lễ tân không?',
+          a: 'Có! Bạn chỉ cần để túi đồ tại lễ tân và nhắn tên khách sạn + số phòng qua Zalo hoặc WhatsApp, shipper sẽ đến lấy và giao trả tận lễ tân đúng hẹn.',
+        },
+        {
+          q: 'Có thể thanh toán bằng hình thức nào?',
+          a: 'Bạn thanh toán khi nhận đồ sạch bằng tiền mặt (VNĐ) hoặc chuyển khoản ngân hàng / quét mã QR rất tiện lợi.',
+        },
+      ],
+    },
+    footer: {
+      tagline: 'Giặt Sấy Nhanh – Sạch – Thơm • Đảm Bảo Giặt Riêng Và Sạch',
+      hotlineTitle: 'Hotline & Zalo đặt lịch',
+      hoursLabel: 'Giờ mở cửa:',
+      addressLabel: 'Khu vực:',
+      signCaption: 'Biển hiệu nhận diện Giặt Sấy Tấn Nhi',
+      openMaps: 'Xem chỉ đường trên Google Maps',
+      copyright: '© 2026 Giặt Sấy Tấn Nhi Đà Nẵng. Giá Cả Hợp Lý – Phục Vụ Tận Tình.',
+    },
+  },
+  en: {
+    nav: {
+      home: 'Home',
+      pricing: 'Services & Pricing',
+      estimator: 'Estimator',
+      booking: 'Book Pickup',
+      process: 'How It Works',
+      faq: 'FAQ',
+      contact: 'Contact',
+      bookNow: 'BOOK NOW',
+    },
+    hero: {
+      badge: 'DA NANG LAUNDRY SERVICE • DOOR-TO-DOOR DELIVERY',
+      titleLine1: 'FRESH, CLEAN & DELIVERED',
+      titleLine2: 'TO YOUR DOOR IN 4 HOURS',
+      subtitle:
+        'Tan Nhi Laundry & Dry — Fair prices, dedicated care. 100% separate wash per customer, neatly folded, with fast home & hotel reception pickup across Da Nang.',
+      trust1: 'Separate wash per customer',
+      trust2: 'Regular clothes from 10k VND/kg',
+      trust3: 'Free delivery from 5kg',
+      ctaPrimary: 'Schedule Pickup Now',
+      ctaSecondary: 'Estimate Price & Weight',
+      visualTag: 'Fast • Clean • Fresh • 4H Express',
+      visualCaption: '1 machine per customer • Long-lasting freshness',
+    },
+    hub: {
+      sectionTitle: 'SMART LAUNDRY EXPERIENCE — BOOK IN 30 SECONDS',
+      sectionSubtitle:
+        'Estimate your cost transparently, pick your favorite fabric scent, and send your order straight to WhatsApp or Zalo.',
+      estimatorTitle: 'QUICK PRICE ESTIMATOR',
+      regularLabel: 'Regular Clothes (kg)',
+      regularRule: '≤ 3kg flat 30k VND • > 3kg: 10k VND/kg',
+      estimatedWeight: 'Est. weight',
+      subtotal: 'Subtotal',
+      emptyNote: 'No items selected — We will weigh upon pickup',
+      freeshipBadge: 'ELIGIBLE FOR FREE PICKUP & DELIVERY!',
+      freeshipHint: 'Reach 5kg or 100.000đ to unlock Free Delivery',
+      applyToBooking: 'Use this estimate for booking',
+      bookingTitle: 'DOOR-TO-DOOR PICKUP BOOKING',
+      namePlaceholder: 'Your Name *',
+      phonePlaceholder: 'Phone / WhatsApp / Zalo *',
+      addressPlaceholder: 'Hotel Name & Room No. / Street Address *',
+      summaryLabel: 'Order summary:',
+      sendZalo: 'Send via Zalo (0704 747 167)',
+      sendWhatsapp: 'Book via WhatsApp (Instant)',
+      copiedToast:
+        'Order summary copied! Paste it in Zalo to confirm your pickup with Tan Nhi Laundry.',
+      fallbackCopyTitle: 'Copy your order summary below and paste in Zalo:',
+      copyAgain: 'Copy again',
+      scentTitle: 'CHOOSE YOUR FABRIC SCENT',
+      scentFooter: 'Premium dryer sheets • Gentle on all fabrics',
+      validationAlert: 'Please enter your name, phone number, and pickup address.',
+    },
+    pricing: {
+      badge: 'FAIR & TRANSPARENT PRICING',
+      title: 'SERVICES & PRICE LIST',
+      subtitle:
+        'Prices range from 10,000 – 100,000 VND depending on item. Honest weighing, separate machine guaranteed.',
+      cards: [
+        {
+          tag: 'POPULAR',
+          title: 'Regular Clothes (≤ 3kg)',
+          price: '30.000đ',
+          unit: '/ batch',
+          desc: 'Flat 30,000 VND for batches up to 3kg. Always washed separately in your own machine.',
+          highlight: false,
+        },
+        {
+          tag: 'BEST VALUE',
+          title: 'Regular Clothes (> 3kg)',
+          price: '10.000đ',
+          unit: '/ kg',
+          desc: 'Only 10,000 VND per kg above 3kg (4kg = 40k, 5kg = 50k). Ideal for families & long-stay travelers.',
+          highlight: true,
+        },
+        {
+          tag: 'DEEP CARE',
+          title: 'Blankets & Bedding',
+          price: '30k – 100k',
+          unit: '/ item',
+          desc: 'Sanitized wash and fluffy dry for duvets, blankets, bedsheets, and curtains.',
+          highlight: false,
+        },
+        {
+          tag: 'TOURIST FAVORITE',
+          title: 'Shoes & 4H Express',
+          price: '30k – 100k',
+          unit: '/ item',
+          desc: 'Sneaker cleaning, heavy jackets, and urgent 4-hour turnaround delivered to your hotel lobby.',
+          highlight: false,
+        },
+      ],
+    },
+    process: {
+      title: '4 SIMPLE STEPS TO FRESH CLOTHES',
+      steps: [
+        { num: '01', title: 'Book Online / WhatsApp', desc: 'Pick your items, scent, and preferred pickup slot in 30 seconds.' },
+        { num: '02', title: 'Doorstep / Hotel Pickup', desc: 'Our rider collects your bag from your home or hotel reception.' },
+        { num: '03', title: 'Separate Wash & Dry', desc: '100% separate wash per customer with your chosen scent.' },
+        { num: '04', title: 'Folded & Delivered', desc: 'Neatly folded and returned to your door in as fast as 4 hours.' },
+      ],
+      areaTitle: 'DA NANG DELIVERY AREAS',
+      areaSubtitle:
+        'Fast pickup & drop-off for homes, apartments, hotels, and homestays across Da Nang City Center & My Khe Beach.',
+      areaNote: 'Free delivery from 5kg or 100,000 VND • Easy location sharing on WhatsApp & Zalo!',
+    },
+    reviewsFaq: {
+      reviewsTitle: 'WHAT OUR CUSTOMERS SAY',
+      reviews: [
+        {
+          name: 'Alex Morgan',
+          role: 'Tourist • My Khe Beach Hotel',
+          text: 'Super fast laundry service in Da Nang! Dropped off at our hotel reception and got everything back fresh, dry, and neatly folded in 4 hours.',
+        },
+        {
+          name: 'Ngoc Minh',
+          role: 'Local Family • Hai Chau, Da Nang',
+          text: 'Always washed separately, neatly folded, and the Morning Sun scent smells amazing. Booking via Zalo is super quick!',
+        },
+        {
+          name: 'Hoang Nam',
+          role: 'Student • Thanh Khe, Da Nang',
+          text: 'Very student-friendly pricing—only 10k/kg over 3kg and completely dry even during Da Nang rainy season.',
+        },
+      ],
+      faqTitle: 'FREQUENTLY ASKED QUESTIONS',
+      faqs: [
+        {
+          q: 'Do you wash each customer’s clothes separately?',
+          a: 'Yes! Tan Nhi Laundry guarantees 100% separate washing (1 customer per machine) so your clothes are never mixed with others.',
+        },
+        {
+          q: 'How is regular laundry priced?',
+          a: 'Batches up to 3kg are a flat 30,000 VND. Above 3kg is only 10,000 VND/kg (e.g., 4kg = 40,000 VND, 5kg = 50,000 VND). Special items like blankets or shoes are 30,000 – 100,000 VND.',
+        },
+        {
+          q: 'Can you pick up and deliver to my hotel reception?',
+          a: 'Absolutely! Just leave your laundry bag at reception and send us your hotel name & room number on WhatsApp or Zalo.',
+        },
+        {
+          q: 'How do I pay?',
+          a: 'You pay upon delivery of your clean clothes in cash (VND) or via Vietnamese bank QR transfer.',
+        },
+      ],
+    },
+    footer: {
+      tagline: 'Fast • Clean • Fresh — Separate Wash Guaranteed',
+      hotlineTitle: 'Hotline, Zalo & WhatsApp',
+      hoursLabel: 'Open Hours:',
+      addressLabel: 'Service Area:',
+      signCaption: 'Tan Nhi Laundry Official Shop Sign',
+      openMaps: 'Open in Google Maps',
+      copyright: '© 2026 Tan Nhi Laundry & Dry Da Nang. Fair Prices – Dedicated Care.',
+    },
+  },
+} as const;
+
+export type TranslationDict = (typeof TRANSLATIONS)[Language];

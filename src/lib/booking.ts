@@ -1,0 +1,101 @@
+import { SHOP_CONFIG, type Language, type ScentId } from '../config/shop';
+import { formatVnd, type EstimateResult, type EstimatorInput } from './pricing';
+
+export interface BookingFormValues {
+  customerName: string;
+  phone: string;
+  district: string;
+  address: string;
+  pickupSlot: string;
+  note?: string;
+}
+
+export function formatBookingMessage(params: {
+  lang: Language;
+  form: BookingFormValues;
+  estimator: EstimatorInput;
+  estimate: EstimateResult;
+  scentId: ScentId;
+}): string {
+  const { lang, form, estimator, estimate, scentId } = params;
+  const scent =
+    SHOP_CONFIG.scents.find((s) => s.id === scentId) ?? SHOP_CONFIG.scents[0];
+
+  const itemLines: string[] = [];
+  if (estimator.regularKg > 0) {
+    itemLines.push(
+      lang === 'vi'
+        ? `- Quần áo thường: ${estimator.regularKg} kg (${formatVnd(estimate.regularPrice)})`
+        : `- Regular clothes: ${estimator.regularKg} kg (${formatVnd(estimate.regularPrice)})`,
+    );
+  }
+
+  for (const item of SHOP_CONFIG.specialItems) {
+    const count = Math.max(0, Math.floor(estimator.specialCounts[item.id] ?? 0));
+    if (count > 0) {
+      itemLines.push(
+        `- ${item.name[lang]} x${count} (${formatVnd(count * item.priceVnd)})`,
+      );
+    }
+  }
+
+  if (lang === 'vi') {
+    const itemsSection = estimate.hasItems
+      ? itemLines.join('\n')
+      : '- Cân thực tế khi nhận đồ';
+    const priceLine = estimate.hasItems
+      ? `Tạm tính: ~${estimate.totalWeightKg} kg • ${formatVnd(estimate.totalPrice)}${
+          estimate.isFreeship ? ' (Đủ điều kiện Freeship)' : ''
+        }`
+      : 'Tạm tính: Cân thực tế khi nhận đồ';
+
+    return [
+      `🧺 ĐẶT LỊCH ${SHOP_CONFIG.brandName.vi}`,
+      `Khách hàng: ${form.customerName.trim()}`,
+      `SĐT: ${form.phone.trim()}`,
+      `Khu vực: ${form.district}`,
+      `Địa chỉ: ${form.address.trim()}`,
+      `Giờ nhận đồ: ${form.pickupSlot}`,
+      `Mùi nước xả: ${scent.name.vi}`,
+      `Chi tiết đồ:\n${itemsSection}`,
+      priceLine,
+      form.note?.trim() ? `Ghi chú: ${form.note.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  const itemsSection = estimate.hasItems
+    ? itemLines.join('\n')
+    : '- Weigh upon pickup';
+  const priceLine = estimate.hasItems
+    ? `Estimated: ~${estimate.totalWeightKg} kg • ${formatVnd(estimate.totalPrice)}${
+        estimate.isFreeship ? ' (Free Delivery Eligible)' : ''
+      }`
+    : 'Estimated: Weigh upon pickup';
+
+  return [
+    `🧺 LAUNDRY PICKUP — ${SHOP_CONFIG.brandName.en}`,
+    `Name: ${form.customerName.trim()}`,
+    `Phone: ${form.phone.trim()}`,
+    `Area: ${form.district}`,
+    `Address / Hotel: ${form.address.trim()}`,
+    `Pickup Time: ${form.pickupSlot}`,
+    `Fabric Scent: ${scent.name.en}`,
+    `Items:\n${itemsSection}`,
+    priceLine,
+    form.note?.trim() ? `Note: ${form.note.trim()}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+export function buildWhatsAppUrl(phone: string, message: string): string {
+  const digits = phone.replace(/\D/g, '');
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+export function buildZaloUrl(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  return `https://zalo.me/${digits}`;
+}
