@@ -1,0 +1,9 @@
+# Optional local Redis for development / load testing
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: tan-nhi-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    restart: unless-stopped

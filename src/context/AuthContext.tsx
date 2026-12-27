@@ -24,6 +24,7 @@ import {
   type LaundryOrder,
   type OrderStatus,
 } from '../lib/orderStore';
+import { pushOrderToSupabase } from '../lib/supabaseClient';
 
 export type AuthModalMode = 'login' | 'register' | 'admin' | null;
 export type ActivePanel = 'customer-orders' | 'admin-dashboard' | null;
@@ -151,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const addOrder = (input: Omit<LaundryOrder, 'id' | 'status' | 'createdAt'>) => {
     const created = createOrder(input);
     setOrders(listOrders());
+    void pushOrderToSupabase(created);
     return created;
   };
 

@@ -1,10 +1,11 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { PricingSettings } from '../lib/pricing';
 import {
   getPricingSettings,
   resetPricingSettings,
   savePricingSettings,
 } from '../lib/pricingStore';
+import { fetchRemotePricing } from '../lib/supabaseClient';
 
 interface PricingContextValue {
   pricingSettings: PricingSettings;
@@ -18,6 +19,18 @@ export function PricingProvider({ children }: { children: ReactNode }) {
   const [pricingSettings, setPricingSettings] = useState<PricingSettings>(() =>
     getPricingSettings(),
   );
+
+  useEffect(() => {
+    let active = true;
+    fetchRemotePricing().then((remote) => {
+      if (active && remote) {
+        setPricingSettings(savePricingSettings(remote));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const updatePricing = (next: PricingSettings) => {
     setPricingSettings(savePricingSettings(next));
