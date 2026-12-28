@@ -26,7 +26,9 @@ export function formatBookingMessage(params: {
     itemLines.push(
       lang === 'vi'
         ? `- Quần áo thường: ${estimator.regularKg} kg (${formatVnd(estimate.regularPrice)})`
-        : `- Regular clothes: ${estimator.regularKg} kg (${formatVnd(estimate.regularPrice)})`,
+        : lang === 'ko'
+          ? `- 일반 의류: ${estimator.regularKg} kg (${formatVnd(estimate.regularPrice)})`
+          : `- Regular clothes: ${estimator.regularKg} kg (${formatVnd(estimate.regularPrice)})`,
     );
   }
 
@@ -60,6 +62,32 @@ export function formatBookingMessage(params: {
       `Chi tiết đồ:\n${itemsSection}`,
       priceLine,
       form.note?.trim() ? `Ghi chú: ${form.note.trim()}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
+  }
+
+  if (lang === 'ko') {
+    const itemsSection = estimate.hasItems
+      ? itemLines.join('\n')
+      : '- 수거 시 현장 계량';
+    const priceLine = estimate.hasItems
+      ? `예상 금액: ~${estimate.totalWeightKg} kg • ${formatVnd(estimate.totalPrice)}${
+          estimate.isFreeship ? ' (무료 배송 대상)' : ''
+        }`
+      : '예상 금액: 수거 시 현장 계량';
+
+    return [
+      `🧺 세탁 수거 예약 — ${SHOP_CONFIG.brandName.ko}`,
+      `성함: ${form.customerName.trim()}`,
+      `연락처: ${form.phone.trim()}`,
+      `지역: ${form.district}`,
+      `주소 / 호텔명: ${form.address.trim()}`,
+      `희망 일정: ${form.pickupSlot}`,
+      `섬유유연제 향: ${scent.name.ko}`,
+      `품목:\n${itemsSection}`,
+      priceLine,
+      form.note?.trim() ? `요청사항: ${form.note.trim()}` : '',
     ]
       .filter(Boolean)
       .join('\n');
