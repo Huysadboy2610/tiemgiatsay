@@ -31,9 +31,9 @@ Website giới thiệu dịch vụ, ước tính giá nhanh, đặt lịch giao 
 | Tầng | Công nghệ | Vai trò |
 | :--- | :--- | :--- |
 | **Frontend** | React 19, TypeScript, Vite 6, Tailwind CSS v4 | Giao diện nhanh, responsive, cấu trúc chuẩn SOLID / DRY |
-| **Database & Bảo mật** | Supabase (PostgreSQL — Singapore) + RLS | Lưu trữ `profiles`, `orders`, `saved_addresses`, `shop_pricing` với phân quyền Row Level Security |
-| **Chịu tải cao & Chống spam** | Upstash Redis (HTTP REST) + Vercel Edge CDN | Cache-Aside bảng giá (`api/pricing.ts`) & Rate Limiting 5 đơn/phút/IP (`api/orders.ts`) |
-| **Kiểm thử** | Vitest + Testing Library | 28 unit & component tests (tính giá, khung giờ, đơn hàng, Redis cache/rate limit) |
+| **Database & Bảo mật** | Supabase Auth + PostgreSQL (Singapore) + RLS | Xác thực JWT (`app_metadata.role = 'admin'`), phân quyền Row Level Security & hàm tra cứu `track_order_public` |
+| **Chịu tải cao & Chống spam** | Upstash Redis (HTTP REST) + Vercel Edge CDN | Cache-Aside bảng giá + xóa cache khi Admin sửa (`api/pricing.ts`), Rate Limiting & Idempotency Guard (`api/orders.ts`) |
+| **Kiểm thử & CI/CD** | Vitest + Testing Library + GitHub Actions | 34 unit, component & API integration tests tự động chạy trên mọi Push / Pull Request |
 
 ---
 
@@ -74,7 +74,7 @@ VITE_SUPABASE_PUBLISHABLE_KEY=<your-publishable-key>
 ### 3. Chạy môi trường phát triển, kiểm thử & build
 ```bash
 npm run dev       # Chạy local tại http://localhost:5173
-npm test          # Chạy toàn bộ 28 unit & component tests
+npm test          # Chạy toàn bộ 34 unit, component & API tests
 npm run build     # Kiểm tra TypeScript & đóng gói production vào dist/
 ```
 
