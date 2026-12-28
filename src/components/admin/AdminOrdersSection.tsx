@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { PlusCircle, Printer, Search } from 'lucide-react';
+import { PlusCircle, Search } from 'lucide-react';
 import { getOrderStatusMeta, ORDER_STATUSES } from '../../config/orderStatuses';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import type { OrderStatus } from '../../lib/orderStore';
 import { formatVnd } from '../../lib/pricing';
-import { printOrderReceipt } from '../../lib/printReceipt';
 
 interface AdminOrdersSectionProps {
   onNewWalkIn: () => void;
@@ -116,16 +115,7 @@ export function AdminOrdersSection({ onNewWalkIn }: AdminOrdersSectionProps) {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => printOrderReceipt(order)}
-                    title={isVi ? 'In phiếu nhận đồ / Tem túi' : 'Print Receipt'}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:border-[#0E86C8] hover:text-[#0E86C8] text-xs font-bold text-[#0F2942] cursor-pointer"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>{isVi ? 'In phiếu' : 'Print'}</span>
-                  </button>
+                <div className="flex items-center gap-2 shrink-0">
                   <span
                     className={`px-2.5 py-1 rounded-full border text-xs font-bold ${statusMeta.badge}`}
                   >
