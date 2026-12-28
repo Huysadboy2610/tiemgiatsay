@@ -5,7 +5,9 @@ import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { InteractiveHub } from './components/InteractiveHub';
+import { OrderTrackerSection } from './components/OrderTrackerSection';
 import { ServicesPricingSection } from './components/ServicesPricingSection';
+import { BusinessPartnerSection } from './components/BusinessPartnerSection';
 import { ProcessAreasSection } from './components/ProcessAreasSection';
 import { ReviewsFaqSection } from './components/ReviewsFaqSection';
 import { Footer } from './components/Footer';
@@ -47,7 +49,9 @@ function AppShell() {
       <main className="flex-1">
         <Hero />
         <InteractiveHub />
+        <OrderTrackerSection />
         <ServicesPricingSection />
+        <BusinessPartnerSection />
         <ProcessAreasSection />
         <ReviewsFaqSection />
       </main>

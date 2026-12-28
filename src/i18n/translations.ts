@@ -311,6 +311,161 @@ export const TRANSLATIONS = {
       copyright: '© 2026 Tan Nhi Laundry & Dry Da Nang. Fair Prices – Dedicated Care.',
     },
   },
+  ko: {
+    nav: {
+      home: '홈',
+      pricing: '요금표',
+      estimator: '예상 요금',
+      booking: '수거 예약',
+      process: '이용 방법',
+      faq: '자주 묻는 질문',
+      contact: '문의하기',
+      bookNow: '지금 예약하기',
+    },
+    hero: {
+      badge: '다낭 세탁 & 건조 • 호텔/숙소 문 앞 픽업 & 배송',
+      titleLine1: '보송보송 깨끗한 세탁,',
+      titleLine2: '숙소 문 앞까지 안전하게 배송',
+      subtitle:
+        '탄니 세탁소 — 합리적인 가격, 정성스러운 케어. 100% 고객별 단독 세탁, 깔끔하게 개어 다낭 전 지역 호텔 프런트 및 숙소로 배송해 드립니다. 세탁물 확인 후 직접 결제하여 안심!',
+      trust1: '100% 고객별 단독 세탁',
+      trust2: '일반 의류 kg당 10k부터',
+      trust3: '5kg 이상 무료 픽업/배송',
+      ctaPrimary: '지금 수거 예약하기',
+      ctaSecondary: '예상 요금 계산하기',
+      visualTag: '빠르고 • 깨끗하고 • 향기로운 세탁',
+      visualCaption: '고객 1명당 세탁기 1대 단독 사용 • 수령 시 직접 결제',
+    },
+    hub: {
+      sectionTitle: '30초 만에 간편한 다낭 세탁 예약',
+      sectionSubtitle:
+        '투명한 예상 요금 확인, 원하는 섬유유연제 향 선택 후 WhatsApp 또는 Zalo로 바로 예약하세요.',
+      estimatorTitle: '빠른 예상 요금 계산기',
+      regularLabel: '일반 의류 (kg)',
+      regularRule: '3kg 이하 균일 30k • 3kg 초과: 10k/kg',
+      estimatedWeight: '예상 무게',
+      subtotal: '예상 금액',
+      emptyNote: '선택된 품목 없음 — 수거 시 정확히 계량해 드립니다',
+      freeshipBadge: '무료 픽업 & 배송 대상입니다!',
+      freeshipHint: '5kg 또는 100,000đ 이상 시 무료 배송',
+      applyToBooking: '이 수량으로 예약하기',
+      bookingTitle: '문 앞 / 호텔 수거 예약',
+      namePlaceholder: '성함 *',
+      phonePlaceholder: '전화번호 / WhatsApp / Zalo *',
+      addressPlaceholder: '호텔명 & 객실 번호 / 상세 주소 *',
+      summaryLabel: '주문 요약:',
+      sendZalo: 'Zalo로 주문 보내기 (0704 747 167)',
+      sendWhatsapp: 'WhatsApp으로 바로 예약하기',
+      copiedToast:
+        '주문 내용이 복사되었습니다! Zalo에 붙여넣기하여 예약을 완료하세요.',
+      fallbackCopyTitle: '아래 주문 내용을 복사해서 Zalo에 붙여넣어 주세요:',
+      copyAgain: '다시 복사',
+      scentTitle: '섬유유연제 향 선택',
+      scentFooter: '고급 건조기 시트 사용 • 모든 옷감에 부드러운 케어',
+      validationAlert: '성함, 연락처, 픽업 주소를 모두 입력해 주세요.',
+    },
+    pricing: {
+      badge: '투명하고 합리적인 정찰제',
+      title: '서비스 & 요금표',
+      subtitle:
+        '세탁물 수령 및 확인 후 직접 결제! 숨겨진 추가 비용 없이 투명하게 계량합니다.',
+      cards: [
+        {
+          tag: '소량 추천',
+          title: '일반 의류 (3kg 이하)',
+          price: '30.000đ',
+          unit: '/ 회',
+          desc: '3kg 이하 균일가 30,000동. 항상 고객님 옷만 단독 세탁합니다.',
+          highlight: false,
+        },
+        {
+          tag: '최고 가성비',
+          title: '일반 의류 (3kg 초과)',
+          price: '10.000đ',
+          unit: '/ kg',
+          desc: '3kg 초과 시 kg당 단 10,000동! 가족 여행객과 장기 체류객에게 딱입니다.',
+          highlight: true,
+        },
+        {
+          tag: '침구 · 커튼',
+          title: '커튼 · 이불 · 침구류',
+          price: '15 – 20k',
+          unit: '/ kg',
+          desc: '살균 세탁 및 보송보송 고온 건조. 호텔/스파 타월(12–15k/kg) 가능.',
+          highlight: false,
+        },
+        {
+          tag: '개별 케어',
+          title: '운동화 · 패딩 · 다림질',
+          price: '5k – 30k',
+          unit: '/ 개',
+          desc: '다림질 5k/벌, 운동화 25–30k/켤레, 패딩 & 베개솜 20–30k/개.',
+          highlight: false,
+        },
+      ],
+    },
+    process: {
+      title: '간단한 4단계 이용 방법',
+      steps: [
+        { num: '01', title: '웹 / WhatsApp 예약', desc: '품목, 향, 희망 배송 일정을 30초 만에 선택하세요.' },
+        { num: '02', title: '호텔 프런트 / 문 앞 수거', desc: '기사가 다낭 숙소나 호텔 로비로 직접 방문 수거합니다.' },
+        { num: '03', title: '단독 세탁 & 향기 건조', desc: '100% 고객별 단독 세탁 후 원하시는 향으로 건조합니다.' },
+        { num: '04', title: '깔끔하게 개어 배송 & 결제', desc: '깨끗한 옷을 확인하신 후 현장에서 직접 결제하시면 됩니다.' },
+      ],
+      areaTitle: '다낭 수거 & 배송 가능 지역',
+      areaSubtitle:
+        '다낭 시내, 미케비치, 안트엉 및 호텔/리조트/홈스테이 프런트 픽업 & 배송 지원.',
+      areaNote: '5kg 또는 100,000đ 이상 무료 배송 • WhatsApp/Zalo 위치 공유로 간편 예약!',
+    },
+    reviewsFaq: {
+      reviewsTitle: '고객 이용 후기',
+      reviews: [
+        {
+          name: '김민수 (Min-su Kim)',
+          role: '다낭 미케비치 호텔 여행객',
+          text: '다낭 여행 중 호텔 프런트에 맡겼는데 깔끔하게 개어져 향기롭게 돌아왔어요! 가격도 정말 저렴하고 수령 후 직접 결제라 믿음이 갑니다.',
+        },
+        {
+          name: 'Alex Morgan',
+          role: 'Tourist • My Khe Beach Hotel',
+          text: 'Super clean and neatly folded! Easy pickup at our hotel reception and fair transparent pricing.',
+        },
+        {
+          name: 'Chị Ngọc Minh',
+          role: '다낭 현지 가족 고객',
+          text: 'Quần áo giặt riêng sạch sẽ, gấp rất gọn và mùi Hương Nắng Mai thơm nhẹ dễ chịu.',
+        },
+      ],
+      faqTitle: '자주 묻는 질문 (FAQ)',
+      faqs: [
+        {
+          q: '다른 손님 옷과 섞이지 않고 단독 세탁하나요?',
+          a: '네! 탄니 세탁소는 고객 1명당 세탁기 1대 단독 세탁(100%)을 철저히 지킵니다.',
+        },
+        {
+          q: '일반 의류 요금은 어떻게 계산되나요?',
+          a: '3kg 이하 균일 30,000동, 3kg 초과 시 kg당 10,000동입니다 (예: 4kg = 40,000동, 5kg = 50,000동).',
+        },
+        {
+          q: '호텔 프런트에 맡겨두어도 픽업 & 배송이 되나요?',
+          a: '물론입니다! 프런트에 세탁물을 맡기시고 WhatsApp/Zalo로 호텔명과 객실 번호만 알려주시면 됩니다.',
+        },
+        {
+          q: '결제는 어떻게 하나요?',
+          a: '저희 매장은 신뢰를 위해 세탁 완료된 옷을 직접 받아 확인하신 후 현장 결제(현금 VND 등)로 진행합니다.',
+        },
+      ],
+    },
+    footer: {
+      tagline: '빠르고 • 깨끗하고 • 향기로운 다낭 세탁소 — 100% 단독 세탁 보장',
+      hotlineTitle: '핫라인 · Zalo · WhatsApp',
+      hoursLabel: '영업시간:',
+      addressLabel: '매장 주소:',
+      signCaption: '탄니 세탁소 공식 간판',
+      openMaps: '구글 지도에서 길찾기',
+      copyright: '© 2026 탄니 세탁소 다낭 (Giặt Sấy Tấn Nhi). 합리적인 가격 – 정성스러운 케어.',
+    },
+  },
 } as const;
 
 export type TranslationDict = (typeof TRANSLATIONS)[Language];

@@ -83,5 +83,29 @@ export default async function handler(req: ApiRequest, res: ApiResponse) {
   }
 
   const created = await response.json();
-  return res.status(201).json({ order: Array.isArray(created) ? created[0] : created });
+  const savedOrder = Array.isArray(created) ? created[0] : created;
+
+  // Optional instant Telegram alert to shop owner when new order arrives
+  const tgToken = process.env.TELEGRAM_BOT_TOKEN;
+  const tgChatId = process.env.TELEGRAM_CHAT_ID;
+  if (tgToken && tgChatId) {
+    const alertText = [
+      `🧺 ĐƠN GIẶT MỚI: ${payload.order_code}`,
+      `Khách: ${payload.customer_name} (${payload.phone})`,
+      `Địa chỉ: ${payload.address} - ${payload.district}`,
+      `Đồ: ${payload.items_summary} | Mùi: ${payload.scent_name}`,
+      `Tạm tính: ${payload.total_price.toLocaleString('vi-VN')}đ | Hẹn: ${payload.pickup_slot}`,
+    ].join('\n');
+    try {
+      await fetch(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: tgChatId, text: alertText }),
+      });
+    } catch {
+      // Never fail order creation if notification fails
+    }
+  }
+
+  return res.status(201).json({ order: savedOrder });
 }

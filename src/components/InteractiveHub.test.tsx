@@ -54,7 +54,7 @@ describe('InteractiveHub', () => {
     fireEvent.change(screen.getByPlaceholderText(/Tên của bạn/i), {
       target: { value: 'Minh' },
     });
-    fireEvent.change(screen.getByPlaceholderText(/Số điện thoại/i), {
+    fireEvent.change(screen.getByPlaceholderText('Số điện thoại / Zalo *'), {
       target: { value: '0905123456' },
     });
     fireEvent.change(screen.getByPlaceholderText(/Địa chỉ nhà/i), {
@@ -92,5 +92,20 @@ describe('InteractiveHub', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tạo tài khoản Admin/i }));
 
     expect(screen.getByText(/Quản Trị Đơn Hàng — Giặt Sấy Tấn Nhi/i)).toBeInTheDocument();
+  });
+
+  it('switches to Korean (KR) and tracks an order publicly without logging in', () => {
+    renderWithLang();
+
+    fireEvent.click(screen.getByRole('button', { name: /^KR$/i }));
+    expect(screen.getByText(/로그인 없이 빠른 세탁 진행 조회/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText(/주문번호/i), {
+      target: { value: 'TN-1001' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /조회하기/i }));
+
+    expect(screen.getByText('TN-1001')).toBeInTheDocument();
+    expect(screen.getAllByText(/Chị Ngọc Minh/i).length).toBeGreaterThan(0);
   });
 });
