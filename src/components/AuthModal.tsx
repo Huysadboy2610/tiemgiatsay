@@ -7,6 +7,7 @@ import type { AuthErrorCode } from '../lib/authStore';
 export function AuthModal() {
   const {
     hasAdmin,
+    usesSupabaseAuth,
     authModalMode,
     openAuthModal,
     closeAuthModal,
@@ -19,15 +20,17 @@ export function AuthModal() {
 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState<string>('');
+  const [submitting, setSubmitting] = useState(false);
 
   if (!authModalMode) return null;
 
   const isVi = lang === 'vi';
-  const isAdminSetup = authModalMode === 'admin' && !hasAdmin;
+  const isAdminSetup = !usesSupabaseAuth && authModalMode === 'admin' && !hasAdmin;
 
   const mapError = (code?: AuthErrorCode) => {
     switch (code) {
@@ -35,8 +38,8 @@ export function AuthModal() {
         return isVi ? 'Vui lòng điền đầy đủ thông tin.' : 'Please fill in all fields.';
       case 'phone_exists':
         return isVi
-          ? 'Số điện thoại này đã được đăng ký. Vui lòng đăng nhập.'
-          : 'This phone number is already registered. Please sign in.';
+          ? 'Email hoặc số điện thoại này đã được đăng ký. Vui lòng đăng nhập.'
+          : 'This email or phone is already registered. Please sign in.';
       case 'weak_password':
         return isVi
           ? 'Mật khẩu phải có ít nhất 6 ký tự.'
@@ -47,16 +50,16 @@ export function AuthModal() {
           : 'Confirmation password does not match.';
       case 'admin_exists':
         return isVi
-          ? 'Tài khoản Admin đã được thiết lập trước đó.'
-          : 'Admin account has already been configured.';
+          ? 'Tài khoản Admin được quản lý bảo mật trên Supabase.'
+          : 'Admin accounts are managed securely on Supabase.';
       case 'admin_not_setup':
         return isVi
           ? 'Chưa có tài khoản Admin. Vui lòng thiết lập lần đầu.'
           : 'Admin account not set up yet.';
       default:
         return isVi
-          ? 'Thông tin đăng nhập chưa đúng. Vui lòng kiểm tra lại.'
-          : 'Invalid credentials. Please try again.';
+          ? 'Thông tin đăng nhập chưa đúng hoặc không có quyền Admin.'
+          : 'Invalid credentials or missing Admin privileges.';
     }
   };
 
@@ -64,36 +67,42 @@ export function AuthModal() {
     setError('');
     setName('');
     setPhone('');
+    setEmail('');
     setUsername('');
     setPassword('');
     setConfirmPassword('');
     openAuthModal(nextMode);
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
 
-    if (authModalMode === 'register') {
-      const res = register({ name, phone, password });
+    try {
+      if (authModalMode === 'register') {
+        const res = await register({ name, phone, email, password });
+        if (!res.ok) setError(mapError(res.error));
+        return;
+      }
+
+      if (authModalMode === 'login') {
+        const res = await login({ phone, email: usesSupabaseAuth ? email : undefined, password });
+        if (!res.ok) setError(mapError(res.error));
+        return;
+      }
+
+      if (isAdminSetup) {
+        const res = await setupAdmin({ username, password, confirmPassword });
+        if (!res.ok) setError(mapError(res.error));
+        return;
+      }
+
+      const res = await loginAsAdmin({ username, password });
       if (!res.ok) setError(mapError(res.error));
-      return;
+    } finally {
+      setSubmitting(false);
     }
-
-    if (authModalMode === 'login') {
-      const res = login({ phone, password });
-      if (!res.ok) setError(mapError(res.error));
-      return;
-    }
-
-    if (isAdminSetup) {
-      const res = setupAdmin({ username, password, confirmPassword });
-      if (!res.ok) setError(mapError(res.error));
-      return;
-    }
-
-    const res = loginAsAdmin({ username, password });
-    if (!res.ok) setError(mapError(res.error));
   };
 
   return (
@@ -190,18 +199,21 @@ export function AuthModal() {
           {isAdminSetup && (
             <div className="rounded-xl bg-[#EBF6FC] border border-sky-200 p-3 text-xs text-[#0F2942] leading-relaxed">
               {isVi
-                ? 'Chưa có tài khoản Admin. Hãy tự đặt tên đăng nhập (hoặc SĐT) và mật khẩu bí mật của riêng bạn. Sau khi tạo xong, form này sẽ tự động khóa.'
-                : 'No Admin account exists yet. Create your own private username and password. Once created, this setup form locks permanently.'}
+                ? 'Chưa có tài khoản Admin. Hãy tự đặt tên đăng nhập (hoặc SĐT) và mật khẩu bí mật của riêng bạn.'
+                : 'No Admin account exists yet. Create your own private username and password.'}
             </div>
           )}
 
           {authModalMode === 'register' && (
             <div className="space-y-1">
-              <label className="text-xs font-bold text-[#0F2942]">
+              <label htmlFor="customer-name" className="text-xs font-bold text-[#0F2942]">
                 {isVi ? 'Họ và tên' : 'Full Name'}
               </label>
               <input
+                id="customer-name"
+                name="customer_name"
                 type="text"
+                autoComplete="off"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={isVi ? 'Ví dụ: Nguyễn Minh' : 'e.g. Alex Morgan'}
@@ -211,35 +223,69 @@ export function AuthModal() {
           )}
 
           {authModalMode !== 'admin' ? (
-            <div className="space-y-1">
-              <label htmlFor="customer-phone" className="text-xs font-bold text-[#0F2942]">
-                {isVi ? 'Số điện thoại' : 'Phone Number'}
-              </label>
-              <input
-                id="customer-phone"
-                name="customer_phone"
-                type="tel"
-                inputMode="tel"
-                autoComplete="off"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="0905 123 456"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0F2942] focus:outline-none focus:border-[#0E86C8] focus:ring-2 focus:ring-sky-100"
-              />
-            </div>
+            <>
+              {usesSupabaseAuth && (
+                <div className="space-y-1">
+                  <label htmlFor="customer-email" className="text-xs font-bold text-[#0F2942]">
+                    Email
+                  </label>
+                  <input
+                    id="customer-email"
+                    name="customer_email"
+                    type="email"
+                    autoComplete="off"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="ban@example.com"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0F2942] focus:outline-none focus:border-[#0E86C8] focus:ring-2 focus:ring-sky-100"
+                  />
+                </div>
+              )}
+
+              {(!usesSupabaseAuth || authModalMode === 'register') && (
+                <div className="space-y-1">
+                  <label htmlFor="customer-phone" className="text-xs font-bold text-[#0F2942]">
+                    {isVi ? 'Số điện thoại' : 'Phone Number'}
+                  </label>
+                  <input
+                    id="customer-phone"
+                    name="customer_phone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="off"
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="0905 123 456"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0F2942] focus:outline-none focus:border-[#0E86C8] focus:ring-2 focus:ring-sky-100"
+                  />
+                </div>
+              )}
+            </>
           ) : (
             <div className="space-y-1">
               <label htmlFor="admin-username" className="text-xs font-bold text-[#0F2942]">
-                {isVi ? 'Tên đăng nhập Admin / SĐT chủ tiệm' : 'Admin Username / Shop Phone'}
+                {usesSupabaseAuth
+                  ? isVi
+                    ? 'Email tài khoản Admin'
+                    : 'Admin Email'
+                  : isVi
+                    ? 'Tên đăng nhập Admin / SĐT chủ tiệm'
+                    : 'Admin Username / Shop Phone'}
               </label>
               <input
                 id="admin-username"
                 name="admin_username"
-                type="text"
+                type={usesSupabaseAuth ? 'email' : 'text'}
                 autoComplete="off"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder={isVi ? 'Nhập tên đăng nhập hoặc SĐT' : 'Enter username or phone'}
+                placeholder={
+                  usesSupabaseAuth
+                    ? 'admin@giatsaytannhi.vn'
+                    : isVi
+                      ? 'Nhập tên đăng nhập hoặc SĐT'
+                      : 'Enter username or phone'
+                }
                 className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0F2942] focus:outline-none focus:border-[#0E86C8] focus:ring-2 focus:ring-sky-100"
               />
             </div>
@@ -256,18 +302,27 @@ export function AuthModal() {
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder={isAdminSetup ? (isVi ? 'Tối thiểu 6 ký tự' : 'At least 6 characters') : '••••••••'}
+              placeholder={
+                isAdminSetup || authModalMode === 'register'
+                  ? isVi
+                    ? 'Tối thiểu 6 ký tự'
+                    : 'At least 6 characters'
+                  : '••••••••'
+              }
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0F2942] focus:outline-none focus:border-[#0E86C8] focus:ring-2 focus:ring-sky-100"
             />
           </div>
 
           {isAdminSetup && (
             <div className="space-y-1">
-              <label className="text-xs font-bold text-[#0F2942]">
+              <label htmlFor="admin-confirm-password" className="text-xs font-bold text-[#0F2942]">
                 {isVi ? 'Xác nhận mật khẩu' : 'Confirm Password'}
               </label>
               <input
+                id="admin-confirm-password"
+                name="admin_confirm_password"
                 type="password"
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder={isVi ? 'Nhập lại mật khẩu' : 'Re-enter password'}
@@ -284,7 +339,8 @@ export function AuthModal() {
 
           <button
             type="submit"
-            className={`w-full py-3 rounded-xl text-sm font-bold text-white shadow-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer ${
+            disabled={submitting}
+            className={`w-full py-3 rounded-xl text-sm font-bold text-white shadow-sm transition-colors inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${
               authModalMode === 'admin'
                 ? 'bg-[#0F2942] hover:bg-slate-800'
                 : 'bg-[#0E86C8] hover:bg-[#0B6DA4]'

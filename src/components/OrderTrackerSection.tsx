@@ -3,21 +3,24 @@ import { CheckCircle2, Search, ShieldCheck } from 'lucide-react';
 import { ORDER_STATUSES } from '../config/orderStatuses';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
-import type { LaundryOrder } from '../lib/orderStore';
 import { formatVnd } from '../lib/pricing';
 import { normalizePhone } from '../lib/storage';
+import {
+  trackOrderPublicInSupabase,
+  type PublicTrackedOrder,
+} from '../lib/supabaseClient';
 
 export function OrderTrackerSection() {
-  const { orders } = useAuth();
+  const { orders, usesSupabaseAuth } = useAuth();
   const { lang } = useLanguage();
   const [query, setQuery] = useState('');
   const [searched, setSearched] = useState(false);
-  const [matches, setMatches] = useState<LaundryOrder[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [matches, setMatches] = useState<PublicTrackedOrder[]>([]);
 
-  const handleSearch = (e: FormEvent) => {
+  const handleSearch = async (e: FormEvent) => {
     e.preventDefault();
-    const q = query.trim().toLowerCase();
-    const qPhone = normalizePhone(query);
+    const q = query.trim();
     setSearched(true);
 
     if (!q) {
@@ -25,13 +28,37 @@ export function OrderTrackerSection() {
       return;
     }
 
-    const found = orders.filter(
-      (o) =>
-        o.id.toLowerCase() === q ||
-        o.id.toLowerCase().includes(q) ||
-        (qPhone.length >= 6 && normalizePhone(o.phone).includes(qPhone)),
-    );
-    setMatches(found);
+    if (usesSupabaseAuth) {
+      setLoading(true);
+      try {
+        const remote = await trackOrderPublicInSupabase(q);
+        setMatches(remote);
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    const qLower = q.toLowerCase();
+    const qPhone = normalizePhone(q);
+    const localFound = orders
+      .filter(
+        (o) =>
+          o.id.toLowerCase() === qLower ||
+          o.id.toLowerCase().includes(qLower) ||
+          (qPhone.length >= 6 && normalizePhone(o.phone).includes(qPhone)),
+      )
+      .map((o) => ({
+        orderCode: o.id,
+        customerLabel: o.customerName,
+        itemsSummary: o.itemsSummary,
+        scentName: o.scentName,
+        pickupSlot: o.pickupSlot,
+        totalPrice: o.totalPrice,
+        status: o.status,
+        createdAt: o.createdAt,
+      }));
+    setMatches(localFound);
   };
 
   const title =
@@ -88,19 +115,20 @@ export function OrderTrackerSection() {
             </div>
             <button
               type="submit"
-              className="px-6 py-3 rounded-xl bg-[#0E86C8] hover:bg-[#0B6DA4] text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer shrink-0"
+              disabled={loading}
+              className="px-6 py-3 rounded-xl bg-[#0E86C8] hover:bg-[#0B6DA4] text-white text-xs sm:text-sm font-bold shadow-xs transition-colors cursor-pointer shrink-0 disabled:opacity-60"
             >
               {btnText}
             </button>
           </form>
 
-          {searched && matches.length === 0 && (
+          {searched && !loading && matches.length === 0 && (
             <div className="rounded-xl bg-white border border-slate-200 p-4 text-center text-xs text-[#475569]">
               {lang === 'vi'
-                ? 'Không tìm thấy đơn hàng khớp với mã đơn / SĐT này. Bạn thử nhập TN-1001 hoặc gọi 0704 747 167 nhé!'
+                ? 'Không tìm thấy đơn hàng khớp với mã đơn / SĐT này. Vui lòng kiểm tra lại hoặc gọi 0704 747 167!'
                 : lang === 'ko'
-                  ? '일치하는 주문을 찾을 수 없습니다. (예시: TN-1001 입력 또는 0704 747 167 문의)'
-                  : 'No matching order found. Try TN-1001 or call 0704 747 167.'}
+                  ? '일치하는 주문을 찾을 수 없습니다. (문의: 0704 747 167)'
+                  : 'No matching order found. Please double-check or call 0704 747 167.'}
             </div>
           )}
 
@@ -110,13 +138,15 @@ export function OrderTrackerSection() {
                 const currentIdx = ORDER_STATUSES.findIndex((s) => s.value === order.status);
                 return (
                   <div
-                    key={order.id}
+                    key={order.orderCode}
                     className="rounded-2xl bg-white border border-sky-100 p-4 sm:p-5 space-y-3.5"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono font-extrabold text-[#0E86C8]">{order.id}</span>
-                        <span className="font-bold text-[#0F2942]">{order.customerName}</span>
+                        <span className="font-mono font-extrabold text-[#0E86C8]">
+                          {order.orderCode}
+                        </span>
+                        <span className="font-bold text-[#0F2942]">{order.customerLabel}</span>
                       </div>
                       <span className="font-extrabold text-[#059669]">
                         {formatVnd(order.totalPrice)}
@@ -127,7 +157,6 @@ export function OrderTrackerSection() {
                       🧺 {order.itemsSummary} • 🌸 {order.scentName} • 🕒 {order.pickupSlot}
                     </div>
 
-                    {/* 5-step visual progress bar */}
                     <div className="grid grid-cols-5 gap-1.5 pt-1">
                       {ORDER_STATUSES.map((step, idx) => {
                         const done = idx <= currentIdx;

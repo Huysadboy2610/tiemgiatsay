@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { App } from '../App';
+import { createOrder } from '../lib/orderStore';
 
 function renderWithLang() {
   return render(<App />);
@@ -42,7 +43,7 @@ describe('InteractiveHub', () => {
     expect(screen.getByTestId('booking-summary-preview')).toHaveTextContent('3 kg');
   });
 
-  it('shows copyable fallback box when navigator.clipboard is unavailable on Zalo click', () => {
+  it('shows copyable fallback box when navigator.clipboard is unavailable on Zalo click', async () => {
     Object.defineProperty(navigator, 'clipboard', {
       value: undefined,
       configurable: true,
@@ -63,16 +64,18 @@ describe('InteractiveHub', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Gửi đơn qua Zalo/i }));
 
-    expect(openSpy).toHaveBeenCalledWith(
-      'https://zalo.me/0704747167',
-      '_blank',
-      'noopener,noreferrer',
-    );
-    expect(screen.getByTestId('zalo-fallback-box')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(openSpy).toHaveBeenCalledWith(
+        'https://zalo.me/0704747167',
+        '_blank',
+        'noopener,noreferrer',
+      );
+      expect(screen.getByTestId('zalo-fallback-box')).toBeInTheDocument();
+    });
     openSpy.mockRestore();
   });
 
-  it('allows first-time Admin setup without exposing any default password', () => {
+  it('allows first-time Admin setup without exposing any default password', async () => {
     renderWithLang();
 
     fireEvent.click(screen.getByRole('button', { name: /^Admin$/i }));
@@ -91,21 +94,38 @@ describe('InteractiveHub', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Tạo tài khoản Admin/i }));
 
-    expect(screen.getByText(/Quản Trị Đơn Hàng — Giặt Sấy Tấn Nhi/i)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(/Quản Trị Đơn Hàng — Giặt Sấy Tấn Nhi/i)).toBeInTheDocument();
+    });
   });
 
-  it('switches to Korean (KR) and tracks an order publicly without logging in', () => {
+  it('switches to Korean (KR) and tracks a real created order publicly without logging in', async () => {
+    const order = createOrder({
+      customerName: 'Chị Ngọc Minh',
+      phone: '0905234567',
+      district: 'Quận Hải Châu',
+      address: '88 Nguyễn Văn Linh',
+      pickupSlot: 'Trả đồ nửa ngày',
+      scentName: 'Hương Nắng Mai',
+      itemsSummary: '5 kg đồ thường',
+      weightKg: 5,
+      totalPrice: 50_000,
+      channel: 'zalo',
+    });
+
     renderWithLang();
 
     fireEvent.click(screen.getByRole('button', { name: /^KR$/i }));
     expect(screen.getByText(/로그인 없이 빠른 세탁 진행 조회/i)).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText(/주문번호/i), {
-      target: { value: 'TN-1001' },
+      target: { value: order.id },
     });
     fireEvent.click(screen.getByRole('button', { name: /조회하기/i }));
 
-    expect(screen.getByText('TN-1001')).toBeInTheDocument();
-    expect(screen.getAllByText(/Chị Ngọc Minh/i).length).toBeGreaterThan(0);
+    await waitFor(() => {
+      expect(screen.getByText(order.id)).toBeInTheDocument();
+      expect(screen.getAllByText(/Chị Ngọc Minh/i).length).toBeGreaterThan(0);
+    });
   });
 });

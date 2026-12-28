@@ -1,16 +1,20 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import type { PricingSettings } from '../lib/pricing';
+import { getDefaultPricingSettings, type PricingSettings } from '../lib/pricing';
 import {
   getPricingSettings,
   resetPricingSettings,
   savePricingSettings,
 } from '../lib/pricingStore';
-import { fetchRemotePricing } from '../lib/supabaseClient';
+import {
+  fetchRemotePricing,
+  isSupabaseConfigured,
+  saveRemotePricing,
+} from '../lib/supabaseClient';
 
 interface PricingContextValue {
   pricingSettings: PricingSettings;
-  updatePricing: (next: PricingSettings) => void;
-  resetPricing: () => PricingSettings;
+  updatePricing: (next: PricingSettings) => Promise<{ ok: boolean; error?: string }>;
+  resetPricing: () => Promise<PricingSettings>;
 }
 
 const PricingContext = createContext<PricingContextValue | null>(null);
@@ -32,14 +36,27 @@ export function PricingProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const updatePricing = (next: PricingSettings) => {
+  const updatePricing = async (next: PricingSettings) => {
+    if (isSupabaseConfigured()) {
+      const res = await saveRemotePricing(next);
+      if (!res.ok) return res;
+    }
     setPricingSettings(savePricingSettings(next));
+    return { ok: true };
   };
 
-  const resetPricing = () => {
-    const defaults = resetPricingSettings();
-    setPricingSettings(defaults);
-    return defaults;
+  const resetPricing = async () => {
+    const defaults = getDefaultPricingSettings();
+    if (isSupabaseConfigured()) {
+      const res = await saveRemotePricing(defaults);
+      if (res.ok) {
+        setPricingSettings(savePricingSettings(defaults));
+      }
+      return defaults;
+    }
+    const localDefaults = resetPricingSettings();
+    setPricingSettings(localDefaults);
+    return localDefaults;
   };
 
   return (

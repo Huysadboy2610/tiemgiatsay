@@ -1,12 +1,18 @@
-import type { LaundryOrder } from './orderStore';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import type { SavedAddress } from './addressStore';
+import type { LaundryOrder, OrderStatus } from './orderStore';
 import type { PricingSettings } from './pricing';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
 
 export function isSupabaseConfigured(): boolean {
-  return Boolean(SUPABASE_URL && SUPABASE_KEY);
+  return Boolean(SUPABASE_URL && SUPABASE_KEY && !import.meta.env.VITEST);
 }
+
+export const supabase: SupabaseClient | null = isSupabaseConfigured()
+  ? createClient(SUPABASE_URL!, SUPABASE_KEY!)
+  : null;
 
 interface RemotePricingRow {
   min_flat_kg: number;
@@ -17,71 +23,304 @@ interface RemotePricingRow {
   special_prices: PricingSettings['specialPrices'];
 }
 
+interface RemoteOrderRow {
+  order_code: string;
+  customer_name: string;
+  phone: string;
+  district: string;
+  address: string;
+  pickup_slot: string;
+  scent_name: string;
+  items_summary: string;
+  weight_kg: number;
+  total_price: number;
+  status: OrderStatus;
+  channel: LaundryOrder['channel'];
+  created_at: string;
+}
+
+export interface PublicTrackedOrder {
+  orderCode: string;
+  customerLabel: string;
+  itemsSummary: string;
+  scentName: string;
+  pickupSlot: string;
+  totalPrice: number;
+  status: OrderStatus;
+  createdAt: string;
+}
+
+function mapPricingRow(row: RemotePricingRow): PricingSettings {
+  return {
+    minFlatKg: Number(row.min_flat_kg),
+    minFlatPrice: Number(row.min_flat_price),
+    perKgPrice: Number(row.per_kg_price),
+    freeshipKg: Number(row.freeship_kg),
+    freeshipAmount: Number(row.freeship_amount),
+    specialPrices: row.special_prices,
+  };
+}
+
+function mapOrderRow(row: RemoteOrderRow): LaundryOrder {
+  return {
+    id: row.order_code,
+    customerName: row.customer_name,
+    phone: row.phone,
+    district: row.district,
+    address: row.address,
+    pickupSlot: row.pickup_slot,
+    scentName: row.scent_name,
+    itemsSummary: row.items_summary,
+    weightKg: Number(row.weight_kg),
+    totalPrice: Number(row.total_price),
+    status: row.status,
+    channel: row.channel,
+    createdAt: row.created_at,
+  };
+}
+
 /**
- * Loads live shop pricing from Supabase (via Redis-backed /api/pricing in production,
- * or directly from Supabase PostgREST in local dev).
+ * Loads live shop pricing via Redis-backed /api/pricing first,
+ * falling back to direct Supabase query in local dev.
  */
 export async function fetchRemotePricing(): Promise<PricingSettings | null> {
   if (!isSupabaseConfigured()) return null;
 
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/shop_pricing?id=eq.1&select=*`, {
-      headers: {
-        apikey: SUPABASE_KEY!,
-        Authorization: `Bearer ${SUPABASE_KEY!}`,
-      },
-    });
-    if (!res.ok) return null;
-    const rows = (await res.json()) as RemotePricingRow[];
-    const row = rows[0];
-    if (!row) return null;
-
-    return {
-      minFlatKg: Number(row.min_flat_kg),
-      minFlatPrice: Number(row.min_flat_price),
-      perKgPrice: Number(row.per_kg_price),
-      freeshipKg: Number(row.freeship_kg),
-      freeshipAmount: Number(row.freeship_amount),
-      specialPrices: row.special_prices,
-    };
+    const apiRes = await fetch('/api/pricing');
+    if (apiRes.ok) {
+      const json = (await apiRes.json()) as { pricing?: RemotePricingRow | null };
+      if (json.pricing) return mapPricingRow(json.pricing);
+    }
   } catch {
-    return null;
+    // Local vite dev has no /api serverless runtime — fall back to Supabase directly
   }
+
+  if (!supabase) return null;
+  const { data } = await supabase.from('shop_pricing').select('*').eq('id', 1).maybeSingle();
+  return data ? mapPricingRow(data as RemotePricingRow) : null;
 }
 
 /**
- * Syncs a newly placed customer order to Supabase PostgreSQL (non-blocking).
+ * Admin-only pricing update: goes through PUT /api/pricing (verifies Admin JWT + updates
+ * Supabase + invalidates Redis cache), with direct Supabase RLS fallback in local dev.
  */
-export async function pushOrderToSupabase(order: LaundryOrder): Promise<boolean> {
-  if (!isSupabaseConfigured()) return false;
-  if (order.channel === 'walk-in') return false;
+export async function saveRemotePricing(
+  settings: PricingSettings,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!supabase) return { ok: true };
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (!accessToken) {
+    return { ok: false, error: 'Missing admin session' };
+  }
 
   try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/orders`, {
-      method: 'POST',
+    const apiRes = await fetch('/api/pricing', {
+      method: 'PUT',
       headers: {
-        apikey: SUPABASE_KEY!,
-        Authorization: `Bearer ${SUPABASE_KEY!}`,
+        Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
-        Prefer: 'return=minimal',
       },
+      body: JSON.stringify(settings),
+    });
+    if (apiRes.ok) return { ok: true };
+    if (apiRes.status === 401 || apiRes.status === 403) {
+      return { ok: false, error: 'Admin privileges required' };
+    }
+  } catch {
+    // Fall back to direct Supabase RLS update in local dev
+  }
+
+  const { error } = await supabase
+    .from('shop_pricing')
+    .update({
+      min_flat_kg: settings.minFlatKg,
+      min_flat_price: settings.minFlatPrice,
+      per_kg_price: settings.perKgPrice,
+      freeship_kg: settings.freeshipKg,
+      freeship_amount: settings.freeshipAmount,
+      special_prices: settings.specialPrices,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('id', 1);
+
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+/**
+ * Submits a new order through POST /api/orders (Redis Rate Limiting + Idempotency + Telegram),
+ * falling back to direct Supabase insert during local Vite dev.
+ */
+export async function submitOrderToBackend(
+  order: LaundryOrder,
+  userId?: string,
+): Promise<{ ok: boolean; status?: number; order?: LaundryOrder }> {
+  if (!isSupabaseConfigured()) return { ok: true, order };
+
+  let accessToken: string | undefined;
+  if (supabase) {
+    const { data } = await supabase.auth.getSession();
+    accessToken = data.session?.access_token;
+  }
+
+  const idempotencyKey = `${order.id}-${order.phone}-${order.totalPrice}`;
+
+  try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'Idempotency-Key': idempotencyKey,
+    };
+    if (accessToken) {
+      headers.Authorization = `Bearer ${accessToken}`;
+    }
+
+    const apiRes = await fetch('/api/orders', {
+      method: 'POST',
+      headers,
       body: JSON.stringify({
-        order_code: order.id,
-        customer_name: order.customerName,
+        orderCode: order.id,
+        userId,
+        customerName: order.customerName,
         phone: order.phone,
         district: order.district,
         address: order.address,
-        pickup_slot: order.pickupSlot,
-        scent_name: order.scentName,
-        items_summary: order.itemsSummary,
-        weight_kg: order.weightKg,
-        total_price: order.totalPrice,
-        status: 'received',
+        pickupSlot: order.pickupSlot,
+        scentName: order.scentName,
+        itemsSummary: order.itemsSummary,
+        weightKg: order.weightKg,
+        totalPrice: order.totalPrice,
         channel: order.channel,
       }),
     });
-    return res.ok;
+
+    if (apiRes.ok) {
+      const json = (await apiRes.json()) as { order?: RemoteOrderRow };
+      return {
+        ok: true,
+        status: apiRes.status,
+        order: json.order ? mapOrderRow(json.order) : order,
+      };
+    }
+
+    // Do not fall back on intentional security/rate-limit rejections
+    if (apiRes.status === 429 || apiRes.status === 409 || apiRes.status === 400) {
+      return { ok: false, status: apiRes.status };
+    }
   } catch {
-    return false;
+    // Local dev without Vercel serverless runtime — fall back to direct Supabase insert
   }
+
+  if (!supabase) return { ok: false };
+  const { data, error } = await supabase
+    .from('orders')
+    .insert({
+      order_code: order.id,
+      user_id: userId ?? null,
+      customer_name: order.customerName,
+      phone: order.phone,
+      district: order.district,
+      address: order.address,
+      pickup_slot: order.pickupSlot,
+      scent_name: order.scentName,
+      items_summary: order.itemsSummary,
+      weight_kg: order.weightKg,
+      total_price: order.totalPrice,
+      status: 'received',
+      channel: order.channel,
+    })
+    .select('*')
+    .single();
+
+  if (error || !data) return { ok: false };
+  return { ok: true, order: mapOrderRow(data as RemoteOrderRow) };
+}
+
+export async function fetchOrdersFromSupabase(): Promise<LaundryOrder[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('orders')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .limit(200);
+  if (error || !data) return [];
+  return (data as RemoteOrderRow[]).map(mapOrderRow);
+}
+
+export async function updateOrderStatusInSupabase(
+  orderCode: string,
+  status: OrderStatus,
+): Promise<boolean> {
+  if (!supabase) return true;
+  const { error } = await supabase
+    .from('orders')
+    .update({ status })
+    .eq('order_code', orderCode);
+  return !error;
+}
+
+export async function trackOrderPublicInSupabase(
+  query: string,
+): Promise<PublicTrackedOrder[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.rpc('track_order_public', {
+    p_query: query.trim(),
+  });
+  if (error || !Array.isArray(data)) return [];
+  return data.map((row) => ({
+    orderCode: row.order_code,
+    customerLabel: row.customer_label,
+    itemsSummary: row.items_summary,
+    scentName: row.scent_name,
+    pickupSlot: row.pickup_slot,
+    totalPrice: Number(row.total_price),
+    status: row.status as OrderStatus,
+    createdAt: row.created_at,
+  }));
+}
+
+export async function fetchAddressesFromSupabase(): Promise<SavedAddress[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('saved_addresses')
+    .select('id, label, district_id, address')
+    .order('created_at', { ascending: false });
+  if (error || !data) return [];
+  return data.map((row) => ({
+    id: row.id,
+    label: row.label,
+    districtId: row.district_id,
+    address: row.address,
+  }));
+}
+
+export async function insertAddressInSupabase(
+  userId: string,
+  input: Omit<SavedAddress, 'id'>,
+): Promise<SavedAddress | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('saved_addresses')
+    .insert({
+      user_id: userId,
+      label: input.label.trim(),
+      district_id: input.districtId,
+      address: input.address.trim(),
+    })
+    .select('id, label, district_id, address')
+    .single();
+  if (error || !data) return null;
+  return {
+    id: data.id,
+    label: data.label,
+    districtId: data.district_id,
+    address: data.address,
+  };
+}
+
+export async function deleteAddressInSupabase(addressId: string): Promise<boolean> {
+  if (!supabase) return true;
+  const { error } = await supabase.from('saved_addresses').delete().eq('id', addressId);
+  return !error;
 }

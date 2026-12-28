@@ -34,6 +34,28 @@ export async function checkRateLimit(
   }
 }
 
+/**
+ * Redis Idempotency guard: blocks duplicate order submissions (e.g. double-clicks)
+ * within `ttlSeconds` by claiming a unique key on first request.
+ */
+export async function claimIdempotencyKey(
+  redis: RedisClient | null,
+  idempotencyKey: string | undefined,
+  ttlSeconds = 30,
+): Promise<{ accepted: boolean }> {
+  if (!redis || !idempotencyKey?.trim()) {
+    return { accepted: true };
+  }
+
+  try {
+    const key = `tannhi:idempotency:${idempotencyKey.trim()}`;
+    const count = await redis.incrWithExpiry(key, ttlSeconds);
+    return { accepted: count === 1 };
+  } catch {
+    return { accepted: true };
+  }
+}
+
 export async function getOrSetCache<T>(
   redis: RedisClient | null,
   key: string,

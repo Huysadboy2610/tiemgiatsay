@@ -12,16 +12,22 @@ export function AdminPricingSection() {
 
   const [draft, setDraft] = useState<PricingSettings>(pricingSettings);
   const [savedToast, setSavedToast] = useState(false);
+  const [errorToast, setErrorToast] = useState('');
 
-  const handleSave = (e: FormEvent) => {
+  const handleSave = async (e: FormEvent) => {
     e.preventDefault();
-    updatePricing(draft);
+    setErrorToast('');
+    const res = await updatePricing(draft);
+    if (!res.ok) {
+      setErrorToast(res.error ?? (isVi ? 'Không thể lưu bảng giá.' : 'Could not save pricing.'));
+      return;
+    }
     setSavedToast(true);
     setTimeout(() => setSavedToast(false), 2500);
   };
 
-  const handleReset = () => {
-    const defaults = resetPricing();
+  const handleReset = async () => {
+    const defaults = await resetPricing();
     setDraft(defaults);
   };
 
@@ -134,9 +140,10 @@ export function AdminPricingSection() {
         </button>
         {savedToast && (
           <span className="text-xs font-bold text-[#059669]">
-            ✓ {isVi ? 'Đã cập nhật bảng giá!' : 'Pricing updated!'}
+            ✓ {isVi ? 'Đã cập nhật bảng giá lên hệ thống!' : 'Pricing synced to server!'}
           </span>
         )}
+        {errorToast && <span className="text-xs font-bold text-rose-600">{errorToast}</span>}
       </div>
     </form>
   );

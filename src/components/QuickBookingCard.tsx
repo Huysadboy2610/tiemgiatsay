@@ -95,8 +95,8 @@ export function QuickBookingCard({
     return true;
   };
 
-  const saveLocalOrder = (channel: 'zalo' | 'whatsapp') => {
-    addOrder({
+  const saveLocalOrder = async (channel: 'zalo' | 'whatsapp') => {
+    const res = await addOrder({
       customerName: customerName.trim(),
       phone: phone.trim(),
       district: currentDistrict,
@@ -108,12 +108,22 @@ export function QuickBookingCard({
       totalPrice: estimate.totalPrice,
       channel,
     });
+    if (res.rateLimited) {
+      setErrorMsg(
+        lang === 'vi'
+          ? 'Bạn gửi quá nhanh! Vui lòng chờ 1 phút rồi thử lại nhé.'
+          : 'Too many requests. Please wait a minute and try again.',
+      );
+      return false;
+    }
+    return true;
   };
 
   const handleZaloSubmit = async () => {
     if (!validate()) return;
 
-    saveLocalOrder('zalo');
+    const ok = await saveLocalOrder('zalo');
+    if (!ok) return;
     const message = buildOrderText();
     const zaloUrl = buildZaloUrl(SHOP_CONFIG.zaloPhone);
 
@@ -138,9 +148,10 @@ export function QuickBookingCard({
     window.open(zaloUrl, '_blank', 'noopener,noreferrer');
   };
 
-  const handleWhatsAppSubmit = () => {
+  const handleWhatsAppSubmit = async () => {
     if (!validate()) return;
-    saveLocalOrder('whatsapp');
+    const ok = await saveLocalOrder('whatsapp');
+    if (!ok) return;
     const message = buildOrderText();
     const waUrl = buildWhatsAppUrl(SHOP_CONFIG.whatsappPhone, message);
     window.open(waUrl, '_blank', 'noopener,noreferrer');

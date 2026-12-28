@@ -12,9 +12,9 @@ export function AdminSecuritySection() {
   const [cfmPw, setCfmPw] = useState('');
   const [feedback, setFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const res = updateAdminPassword({
+    const res = await updateAdminPassword({
       currentPassword: curPw,
       newPassword: newPw,
       confirmPassword: cfmPw,

@@ -20,14 +20,14 @@ export function AdminWalkInSection() {
 
   const computedPrice = calculateRegularPrice(kg, pricingSettings) + extra;
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) return;
     const scent =
       SHOP_CONFIG.scents.find((s) => s.id === scentId)?.name[lang] ??
       SHOP_CONFIG.scents[0].name[lang];
 
-    const created = addOrder({
+    const res = await addOrder({
       customerName: name.trim(),
       phone: phone.trim(),
       district: isVi ? 'Tại tiệm Tấn Nhi' : 'Walk-in Shop',
@@ -43,15 +43,17 @@ export function AdminWalkInSection() {
       channel: 'walk-in',
     });
 
-    setSuccessMsg(
-      isVi
-        ? `Đã tạo đơn ${created.id} (${formatVnd(created.totalPrice)}) thành công!`
-        : `Order ${created.id} (${formatVnd(created.totalPrice)}) created!`,
-    );
-    setName('');
-    setPhone('');
-    setKg(3);
-    setExtra(0);
+    if (res.ok && res.order) {
+      setSuccessMsg(
+        isVi
+          ? `Đã tạo đơn ${res.order.id} (${formatVnd(res.order.totalPrice)}) thành công!`
+          : `Order ${res.order.id} (${formatVnd(res.order.totalPrice)}) created!`,
+      );
+      setName('');
+      setPhone('');
+      setKg(3);
+      setExtra(0);
+    }
   };
 
   return (

@@ -21,46 +21,12 @@ export interface LaundryOrder {
 
 const ORDERS_KEY = 'tan_nhi_orders';
 
-const SEED_ORDERS: LaundryOrder[] = [
-  {
-    id: 'TN-1001',
-    customerName: 'Chị Ngọc Minh',
-    phone: '0905234567',
-    district: 'Quận Hải Châu',
-    address: '88 Nguyễn Văn Linh, Hải Châu',
-    pickupSlot: 'Trả đồ nửa ngày (tối thiểu 4 – 6 tiếng)',
-    scentName: 'Hương Nắng Mai',
-    itemsSummary: '5 kg đồ thường',
-    weightKg: 5,
-    totalPrice: 50_000,
-    status: 'drying',
-    channel: 'zalo',
-    createdAt: new Date().toISOString(),
-  },
-  {
-    id: 'TN-1002',
-    customerName: 'Alex Morgan',
-    phone: '+61412345678',
-    district: 'Quận Sơn Trà / Biển Mỹ Khê',
-    address: 'Room 704, Sala Danang Beach Hotel',
-    pickupSlot: 'Buổi chiều (13:30 – 17:30)',
-    scentName: 'Relaxing Lavender',
-    itemsSummary: '3 kg regular + 1 blanket',
-    weightKg: 5,
-    totalPrice: 90_000,
-    status: 'washing',
-    channel: 'whatsapp',
-    createdAt: new Date().toISOString(),
-  },
-];
-
+/**
+ * Returns locally cached orders (used only in offline/test mode when Supabase is not configured).
+ * Never injects fake seed orders into production.
+ */
 export function listOrders(): LaundryOrder[] {
-  const existing = readJson<LaundryOrder[] | null>(ORDERS_KEY, null);
-  if (!existing) {
-    writeJson(ORDERS_KEY, SEED_ORDERS);
-    return SEED_ORDERS;
-  }
-  return existing;
+  return readJson<LaundryOrder[]>(ORDERS_KEY, []);
 }
 
 export function listOrdersByPhone(phone: string): LaundryOrder[] {
@@ -72,11 +38,11 @@ export function createOrder(
   input: Omit<LaundryOrder, 'id' | 'status' | 'createdAt'>,
 ): LaundryOrder {
   const orders = listOrders();
-  const nextNumber = 1001 + orders.length;
+  const suffix = String(Date.now()).slice(-4);
   const newOrder: LaundryOrder = {
     ...input,
     phone: normalizePhone(input.phone),
-    id: `TN-${nextNumber}`,
+    id: `TN-${suffix}`,
     status: 'received',
     createdAt: new Date().toISOString(),
   };

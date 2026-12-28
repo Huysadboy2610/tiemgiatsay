@@ -183,10 +183,24 @@ describe('authStore', () => {
     expect(reset.specialPrices.blanket).toBe(35_000);
   });
 
-  it('builds UTF-8 CSV report containing order headers and rows', () => {
+  it('starts empty (no production seed orders) and builds UTF-8 CSV report', () => {
+    expect(listOrders()).toHaveLength(0);
+    const created = createOrder({
+      customerName: 'Chị Ngọc Minh',
+      phone: '0905234567',
+      district: 'Quận Hải Châu',
+      address: '88 Nguyễn Văn Linh',
+      pickupSlot: 'Trả đồ nửa ngày',
+      scentName: 'Hương Nắng Mai',
+      itemsSummary: '5 kg đồ thường',
+      weightKg: 5,
+      totalPrice: 50_000,
+      channel: 'zalo',
+    });
+
     const csv = buildOrdersCsv(listOrders());
     expect(csv.startsWith('\uFEFF')).toBe(true);
     expect(csv).toContain('MaDon,KhachHang,SDT');
-    expect(csv).toContain('TN-1001');
+    expect(csv).toContain(created.id);
   });
 });
