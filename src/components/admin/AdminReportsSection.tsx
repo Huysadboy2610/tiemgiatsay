@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Calendar, Download } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../i18n/LanguageContext';
 import { getVietnamDateKey, getVietnamMonthKey } from '../../lib/businessHours';
 import { buildOrdersCsv } from '../../lib/orderStore';
 import { formatVnd } from '../../lib/pricing';
+import { computeLocalRevenueSummary } from '../../lib/revenue';
 import {
   fetchAdminRevenueSummary,
   type AdminRevenueSummary,
@@ -33,35 +34,8 @@ export function AdminReportsSection() {
   const todayVn = getVietnamDateKey();
   const monthVn = getVietnamMonthKey();
 
-  const localTotal = orders.reduce((sum, o) => sum + o.totalPrice, 0);
-  const localActual = orders
-    .filter((o) => o.status === 'completed')
-    .reduce((sum, o) => sum + o.totalPrice, 0);
-  const localPending = localTotal - localActual;
-  const localToday = orders
-    .filter((o) => getVietnamDateKey(o.createdAt) === todayVn)
-    .reduce((sum, o) => sum + o.totalPrice, 0);
-  const localMonth = orders
-    .filter((o) => getVietnamMonthKey(o.createdAt) === monthVn)
-    .reduce((sum, o) => sum + o.totalPrice, 0);
-
-  const summary = serverSummary ?? {
-    totalOrders: orders.length,
-    activeOrders: orders.filter((o) => o.status !== 'completed').length,
-    completedOrders: orders.filter((o) => o.status === 'completed').length,
-    totalRevenue: localTotal,
-    actualRevenue: localActual,
-    pendingRevenue: localPending,
-    todayRevenue: localToday,
-    monthRevenue: localMonth,
-    zaloRevenue: orders.filter((o) => o.channel === 'zalo').reduce((s, o) => s + o.totalPrice, 0),
-    whatsappRevenue: orders
-      .filter((o) => o.channel === 'whatsapp')
-      .reduce((s, o) => s + o.totalPrice, 0),
-    walkInRevenue: orders
-      .filter((o) => o.channel === 'walk-in')
-      .reduce((s, o) => s + o.totalPrice, 0),
-  };
+  const localSummary = useMemo(() => computeLocalRevenueSummary(orders), [orders]);
+  const summary = serverSummary ?? localSummary;
 
   // Date-range filter for CSV export (Vietnam timezone UTC+7)
   const exportableOrders = orders.filter((o) => {

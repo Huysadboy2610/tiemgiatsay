@@ -1,9 +1,10 @@
 # Dependencies
 node_modules/
 
-# Production build
+# Production build & TypeScript incremental info
 dist/
 dist-ssr/
+*.tsbuildinfo
 
 # Local environment files
 .env
