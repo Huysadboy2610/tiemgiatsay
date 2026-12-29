@@ -21,7 +21,7 @@ test.describe('Giặt Sấy Tấn Nhi — E2E Critical User Journeys', () => {
 
     await page.getByRole('button', { name: /^KR$/ }).click();
     await expect(page.getByText('탄니 세탁소 (다낭)').first()).toBeVisible();
-    await expect(page.getByText('로그인 없이 빠른 세탁 진행 조회')).toBeVisible();
+    await expect(page.getByText('로그인 없이 안전한 세탁 진행 조회')).toBeVisible();
   });
 
   test('3. Quick Price Estimator calculates <=3kg flat 30k, 5kg freeship, and >10kg turnaround lock', async ({ page }) => {
@@ -59,11 +59,11 @@ test.describe('Giặt Sấy Tấn Nhi — E2E Critical User Journeys', () => {
     await expect(b2b.getByPlaceholder(/Tên Khách sạn/i)).toBeVisible();
   });
 
-  test('6. Public Order Tracker is accessible without signing in', async ({ page }) => {
+  test('6. Public Order Tracker requires Order ID + last 4 phone digits', async ({ page }) => {
     await page.goto('/');
 
-    const searchInput = page.getByPlaceholder(/Nhập Mã đơn/i);
-    await searchInput.fill('TN-999999');
+    await page.getByPlaceholder(/Mã đơn/i).fill('TN-999999');
+    await page.getByPlaceholder(/4 số cuối SĐT/i).fill('1234');
     await page.getByRole('button', { name: /^TRA CỨU$/ }).click();
     await expect(page.getByText(/Không tìm thấy đơn hàng/i)).toBeVisible();
   });

@@ -112,6 +112,44 @@ describe('formatBookingMessage', () => {
     expect(msg).toContain('Ghi chú: Áo trắng giặt riêng');
     expect(msg).toContain('Hương Hoa Cỏ');
   });
+
+  it('uses live admin custom pricingSettings for special items inside booking message', () => {
+    const customPricing = {
+      minFlatKg: 3,
+      minFlatPrice: 30_000,
+      perKgPrice: 10_000,
+      freeshipKg: 5,
+      freeshipAmount: 100_000,
+      specialPrices: {
+        blanket: 55_000,
+        bedsheet: 25_000,
+        sneakers: 30_000,
+        'heavy-jacket': 25_000,
+      },
+    };
+    const estimator = {
+      regularKg: 0,
+      specialCounts: { blanket: 1, bedsheet: 0, sneakers: 0, 'heavy-jacket': 0 },
+    };
+    const estimate = calculateEstimate(estimator, customPricing);
+    const msg = formatBookingMessage({
+      lang: 'vi',
+      form: {
+        customerName: 'Huy',
+        phone: '0905123456',
+        district: 'Thanh Khê',
+        address: '25 Nhơn Hòa 12',
+        pickupSlot: '1 ngày',
+      },
+      estimator,
+      estimate,
+      scentId: 'nang-mai',
+      pricingSettings: customPricing,
+    });
+
+    expect(msg).toContain('55.000đ');
+    expect(msg).not.toContain('35.000đ');
+  });
 });
 
 describe('buildWhatsAppUrl & buildZaloUrl', () => {
