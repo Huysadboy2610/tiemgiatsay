@@ -17,7 +17,7 @@ test.describe('Giặt Sấy Tấn Nhi — E2E Critical User Journeys', () => {
     await page.goto('/');
 
     await page.getByRole('button', { name: /^EN$/ }).click();
-    await expect(page.getByText('TRANSPARENT PRICING').or(page.getByText('SERVICES & PRICE LIST'))).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'SERVICES & PRICE LIST' })).toBeVisible();
 
     await page.getByRole('button', { name: /^KR$/ }).click();
     await expect(page.getByText('탄니 세탁소 (다낭)').first()).toBeVisible();
@@ -53,9 +53,10 @@ test.describe('Giặt Sấy Tấn Nhi — E2E Critical User Journeys', () => {
   test('5. B2B Hotel, Spa & Gym wholesale section renders rates and validates input', async ({ page }) => {
     await page.goto('/');
 
-    await expect(page.getByText('12 – 15k/kg')).toBeVisible();
-    await expect(page.getByText('35k/kg')).toBeVisible();
-    await expect(page.getByPlaceholder(/Tên Khách sạn/i)).toBeVisible();
+    const b2b = page.locator('#khach-san-spa');
+    await expect(b2b.getByText('12 – 15k/kg')).toBeVisible();
+    await expect(b2b.getByText('35k/kg')).toBeVisible();
+    await expect(b2b.getByPlaceholder(/Tên Khách sạn/i)).toBeVisible();
   });
 
   test('6. Public Order Tracker is accessible without signing in', async ({ page }) => {
