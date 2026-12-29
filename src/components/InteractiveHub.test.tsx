@@ -116,16 +116,19 @@ describe('InteractiveHub', () => {
     renderWithLang();
 
     fireEvent.click(screen.getByRole('button', { name: /^KR$/i }));
-    expect(screen.getByText(/로그인 없이 빠른 세탁 진행 조회/i)).toBeInTheDocument();
+    expect(screen.getByText(/로그인 없이 안전한 세탁 진행 조회/i)).toBeInTheDocument();
 
     fireEvent.change(screen.getByPlaceholderText(/주문번호/i), {
       target: { value: order.id },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/전화 뒷 4자리/i), {
+      target: { value: '4567' },
     });
     fireEvent.click(screen.getByRole('button', { name: /조회하기/i }));
 
     await waitFor(() => {
       expect(screen.getByText(order.id)).toBeInTheDocument();
-      expect(screen.getAllByText(/Chị Ngọc Minh/i).length).toBeGreaterThan(0);
+      expect(screen.getByText('C***')).toBeInTheDocument();
     });
   });
 });

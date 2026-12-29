@@ -30,6 +30,7 @@ import {
   fetchAddressesFromSupabase,
   fetchOrdersFromSupabase,
   insertAddressInSupabase,
+  isProductionMissingSupabase,
   isSupabaseConfigured,
   submitOrderToBackend,
   supabase,
@@ -103,12 +104,13 @@ function mapSupabaseUser(sbUser: SupabaseUser): UserSession {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const usesSupabaseAuth = isSupabaseConfigured() && supabase !== null;
+  const authDisabledInProd = isProductionMissingSupabase();
 
   const [user, setUser] = useState<UserSession | null>(() =>
-    usesSupabaseAuth ? null : getCurrentSession(),
+    usesSupabaseAuth || authDisabledInProd ? null : getCurrentSession(),
   );
   const [hasAdmin, setHasAdmin] = useState<boolean>(() =>
-    usesSupabaseAuth ? true : hasAdminAccount(),
+    usesSupabaseAuth || authDisabledInProd ? true : hasAdminAccount(),
   );
   const [orders, setOrders] = useState<LaundryOrder[]>(() =>
     usesSupabaseAuth ? [] : listOrders(),
@@ -184,6 +186,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email?: string;
     password: string;
   }): Promise<AuthResult> => {
+    if (authDisabledInProd) {
+      return { ok: false, error: 'invalid_credentials' };
+    }
     if (usesSupabaseAuth && supabase) {
       const email = params.email?.trim() ?? '';
       if (!params.name.trim() || !params.phone.trim() || !email || !params.password.trim()) {
@@ -225,6 +230,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     email?: string;
     password: string;
   }): Promise<AuthResult> => {
+    if (authDisabledInProd) {
+      return { ok: false, error: 'invalid_credentials' };
+    }
     if (usesSupabaseAuth && supabase) {
       const email = (params.email ?? params.phone ?? '').trim();
       if (!email || !params.password.trim()) {
@@ -279,6 +287,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     username: string;
     password: string;
   }): Promise<AuthResult> => {
+    if (authDisabledInProd) {
+      return { ok: false, error: 'invalid_credentials' };
+    }
     if (usesSupabaseAuth && supabase) {
       const email = params.username.trim();
       if (!email || !params.password.trim()) {

@@ -1,5 +1,11 @@
 import { SHOP_CONFIG, type Language, type ScentId } from '../config/shop';
-import { formatVnd, type EstimateResult, type EstimatorInput } from './pricing';
+import {
+  formatVnd,
+  getDefaultPricingSettings,
+  type EstimateResult,
+  type EstimatorInput,
+  type PricingSettings,
+} from './pricing';
 
 export interface BookingFormValues {
   customerName: string;
@@ -16,8 +22,16 @@ export function formatBookingMessage(params: {
   estimator: EstimatorInput;
   estimate: EstimateResult;
   scentId: ScentId;
+  pricingSettings?: PricingSettings;
 }): string {
-  const { lang, form, estimator, estimate, scentId } = params;
+  const {
+    lang,
+    form,
+    estimator,
+    estimate,
+    scentId,
+    pricingSettings = getDefaultPricingSettings(),
+  } = params;
   const scent =
     SHOP_CONFIG.scents.find((s) => s.id === scentId) ?? SHOP_CONFIG.scents[0];
 
@@ -35,8 +49,9 @@ export function formatBookingMessage(params: {
   for (const item of SHOP_CONFIG.specialItems) {
     const count = Math.max(0, Math.floor(estimator.specialCounts[item.id] ?? 0));
     if (count > 0) {
+      const unitPrice = pricingSettings.specialPrices[item.id] ?? item.priceVnd;
       itemLines.push(
-        `- ${item.name[lang]} x${count} (${formatVnd(count * item.priceVnd)})`,
+        `- ${item.name[lang]} x${count} (${formatVnd(count * unitPrice)})`,
       );
     }
   }

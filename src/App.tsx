@@ -1,4 +1,5 @@
-import { ArrowLeft, ShieldCheck } from 'lucide-react';
+import { lazy, Suspense } from 'react';
+import { AlertTriangle, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { PricingProvider } from './context/PricingContext';
 import { LanguageProvider, useLanguage } from './i18n/LanguageContext';
@@ -13,20 +14,49 @@ import { ReviewsFaqSection } from './components/ReviewsFaqSection';
 import { Footer } from './components/Footer';
 import { FloatingContact } from './components/FloatingContact';
 import { AuthModal } from './components/AuthModal';
-import { AdminWorkspace } from './components/AdminWorkspace';
 import { CustomerOrdersModal } from './components/CustomerOrdersModal';
+import { isProductionMissingSupabase } from './lib/supabaseClient';
+
+// Code-split Admin Portal so regular customers never download Admin JS
+const AdminWorkspace = lazy(() =>
+  import('./components/AdminWorkspace').then((m) => ({ default: m.AdminWorkspace })),
+);
 
 function AppShell() {
   const { user, activePanel, openPanel } = useAuth();
   const { lang } = useLanguage();
+  const missingProdConfig = isProductionMissingSupabase();
 
-  // Dedicated full-screen Admin Portal when Admin is signed in & inside dashboard
   if (user?.role === 'admin' && activePanel === 'admin-dashboard') {
-    return <AdminWorkspace />;
+    return (
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-[#F4F8FB] text-sm font-bold text-[#0F2942]">
+            {lang === 'vi' ? 'Đang tải Trang Quản Trị Admin...' : 'Loading Admin Portal...'}
+          </div>
+        }
+      >
+        <AdminWorkspace />
+      </Suspense>
+    );
   }
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-[#0F2942]">
+      {missingProdConfig && (
+        <div
+          role="alert"
+          className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 text-xs font-semibold flex items-center justify-center gap-2 text-center"
+        >
+          <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+          <span>
+            {lang === 'vi'
+              ? 'Cảnh báo quản trị: Thiếu cấu hình Supabase (VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY). Đăng nhập đã tạm khóa để đảm bảo an toàn.'
+              : 'Admin Notice: Supabase environment variables are missing. Authentication is disabled for security.'}
+          </span>
+        </div>
+      )}
+
       {user?.role === 'admin' && (
         <div className="bg-[#0F2942] text-white px-4 py-2 text-xs font-semibold flex flex-wrap items-center justify-center gap-3">
           <span className="inline-flex items-center gap-1.5 text-sky-200">

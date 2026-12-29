@@ -197,4 +197,56 @@ describe('POST /api/orders integration', () => {
     );
     expect(badRes.state.statusCode).toBe(400);
   });
+
+  it('rejects negative weight/price (400), invalid JWT (401), and non-admin walk-in (403)', async () => {
+    const negRes = createMockRes();
+    await handleOrdersRequest(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '10.1.1.1' },
+        body: { ...validBody, weightKg: -5 },
+      },
+      negRes.res,
+      {
+        redis: createMemoryRedis(),
+        supabaseUrl: 'https://demo.supabase.co',
+        supabaseKey: 'sb_publishable_demo',
+      },
+    );
+    expect(negRes.state.statusCode).toBe(400);
+
+    const invalidJwtFetch = vi.fn().mockResolvedValueOnce({ ok: false, status: 401 });
+    const jwtRes = createMockRes();
+    await handleOrdersRequest(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '10.1.1.2', authorization: 'Bearer forged-token' },
+        body: validBody,
+      },
+      jwtRes.res,
+      {
+        redis: createMemoryRedis(),
+        fetchImpl: invalidJwtFetch as unknown as typeof fetch,
+        supabaseUrl: 'https://demo.supabase.co',
+        supabaseKey: 'sb_publishable_demo',
+      },
+    );
+    expect(jwtRes.state.statusCode).toBe(401);
+
+    const walkInRes = createMockRes();
+    await handleOrdersRequest(
+      {
+        method: 'POST',
+        headers: { 'x-forwarded-for': '10.1.1.3' },
+        body: { ...validBody, channel: 'walk-in' },
+      },
+      walkInRes.res,
+      {
+        redis: createMemoryRedis(),
+        supabaseUrl: 'https://demo.supabase.co',
+        supabaseKey: 'sb_publishable_demo',
+      },
+    );
+    expect(walkInRes.state.statusCode).toBe(403);
+  });
 });

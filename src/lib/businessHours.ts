@@ -1,10 +1,27 @@
 import { SHOP_CONFIG } from '../config/shop';
 
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+/** Shifts a UTC timestamp into Vietnam wall-clock time (UTC+7). */
+function toVietnamWallDate(now: Date = new Date()): Date {
+  return new Date(now.getTime() + VN_OFFSET_MS);
+}
+
 /** Returns current hour (0-23) in Vietnam timezone (UTC+7). */
 export function getVietnamHour(now: Date = new Date()): number {
-  const utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
-  const vnMinutes = (utcMinutes + 7 * 60) % (24 * 60);
-  return Math.floor(vnMinutes / 60);
+  return toVietnamWallDate(now).getUTCHours();
+}
+
+/** Returns YYYY-MM-DD in Vietnam timezone (UTC+7) so daily reports never drift near midnight. */
+export function getVietnamDateKey(input: Date | string = new Date()): string {
+  const date = typeof input === 'string' ? new Date(input) : input;
+  if (Number.isNaN(date.getTime())) return '';
+  return toVietnamWallDate(date).toISOString().slice(0, 10);
+}
+
+/** Returns YYYY-MM in Vietnam timezone (UTC+7). */
+export function getVietnamMonthKey(input: Date | string = new Date()): string {
+  return getVietnamDateKey(input).slice(0, 7);
 }
 
 /** Shop is open daily from 07:00 to 23:00 Vietnam time. */

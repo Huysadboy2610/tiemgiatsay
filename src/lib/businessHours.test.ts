@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   getAvailablePickupSlots,
   getDefaultPickupSlotId,
+  getVietnamDateKey,
+  getVietnamMonthKey,
   isShopOpen,
 } from './businessHours';
 
@@ -46,9 +48,13 @@ describe('businessHours (07:00 - 23:00 VN) & turnaround rules', () => {
   });
 
   it('handles UTC midnight rollover correctly when computing Vietnam hour', () => {
-    // 18:00 UTC = 01:00 VN (closed)
     expect(isShopOpen(new Date('2026-12-27T18:00:00Z'))).toBe(false);
-    // 12:00 UTC = 19:00 VN (open)
     expect(isShopOpen(new Date('2026-12-27T12:00:00Z'))).toBe(true);
+  });
+
+  it('computes Vietnam date and month keys in UTC+7 across midnight and year boundaries', () => {
+    const newYearVn = new Date('2026-12-31T18:00:00Z');
+    expect(getVietnamDateKey(newYearVn)).toBe('2027-01-01');
+    expect(getVietnamMonthKey(newYearVn)).toBe('2027-01');
   });
 });
