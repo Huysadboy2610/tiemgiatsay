@@ -39,4 +39,16 @@ describe('businessHours (07:00 - 23:00 VN) & turnaround rules', () => {
       'more-than-one-day',
     ]);
   });
+
+  it('keeps half-day available at exactly 10kg and disables it at 10.1kg', () => {
+    expect(getAvailablePickupSlots(true, 10).some((s) => s.id === 'half-day')).toBe(true);
+    expect(getAvailablePickupSlots(true, 10.1).some((s) => s.id === 'half-day')).toBe(false);
+  });
+
+  it('handles UTC midnight rollover correctly when computing Vietnam hour', () => {
+    // 18:00 UTC = 01:00 VN (closed)
+    expect(isShopOpen(new Date('2026-12-27T18:00:00Z'))).toBe(false);
+    // 12:00 UTC = 19:00 VN (open)
+    expect(isShopOpen(new Date('2026-12-27T12:00:00Z'))).toBe(true);
+  });
 });

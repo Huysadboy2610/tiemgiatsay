@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { checkRateLimit, getOrSetCache } from './rateLimit';
+import { checkRateLimit, claimIdempotencyKey, getOrSetCache } from './rateLimit';
 import type { RedisClient } from './redisClient';
 
 function createMemoryRedis(): RedisClient {
@@ -51,5 +51,30 @@ describe('Redis Rate Limiting & Cache-Aside', () => {
     expect(second.cacheStatus).toBe('HIT');
     expect(second.data).toEqual({ min_flat_price: 30000 });
     expect(loader).toHaveBeenCalledTimes(1);
+  });
+
+  it('fails open when Redis client is null or throws an error', async () => {
+    const nullLimit = await checkRateLimit(null, 'order:1.1.1.1', 5, 60);
+    expect(nullLimit.allowed).toBe(true);
+
+    const brokenRedis: RedisClient = {
+      get: vi.fn().mockRejectedValue(new Error('down')),
+      setEx: vi.fn().mockRejectedValue(new Error('down')),
+      del: vi.fn().mockRejectedValue(new Error('down')),
+      incrWithExpiry: vi.fn().mockRejectedValue(new Error('down')),
+    };
+    const errLimit = await checkRateLimit(brokenRedis, 'order:1.1.1.1', 5, 60);
+    expect(errLimit.allowed).toBe(true);
+
+    const bypass = await getOrSetCache(null, 'k', 60, async () => 'fresh');
+    expect(bypass.cacheStatus).toBe('BYPASS');
+    expect(bypass.data).toBe('fresh');
+  });
+
+  it('claims idempotency key once and rejects duplicates', async () => {
+    const redis = createMemoryRedis();
+    expect((await claimIdempotencyKey(redis, 'order-abc', 30)).accepted).toBe(true);
+    expect((await claimIdempotencyKey(redis, 'order-abc', 30)).accepted).toBe(false);
+    expect((await claimIdempotencyKey(redis, undefined, 30)).accepted).toBe(true);
   });
 });

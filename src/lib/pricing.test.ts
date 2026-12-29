@@ -69,4 +69,56 @@ describe('formatVnd', () => {
     expect(formatVnd(135_000)).toBe('135.000đ');
     expect(formatVnd(0)).toBe('0đ');
   });
+
+  it('clamps negative, NaN, and Infinity values safely to 0đ', () => {
+    expect(formatVnd(-5000)).toBe('0đ');
+    expect(formatVnd(Number.NaN)).toBe('0đ');
+    expect(formatVnd(Number.POSITIVE_INFINITY)).toBe('0đ');
+  });
+});
+
+describe('custom admin pricing rules & edge cases', () => {
+  it('handles NaN and Infinity weights without throwing or returning NaN', () => {
+    expect(calculateRegularPrice(Number.NaN)).toBe(0);
+    expect(calculateRegularPrice(Number.POSITIVE_INFINITY)).toBe(0);
+  });
+
+  it('applies custom admin pricing overrides cleanly', () => {
+    const custom = {
+      minFlatKg: 3,
+      minFlatPrice: 35_000,
+      perKgPrice: 12_000,
+      freeshipKg: 6,
+      freeshipAmount: 120_000,
+      specialPrices: { blanket: 50_000, bedsheet: 30_000, sneakers: 40_000, 'heavy-jacket': 35_000 },
+    };
+    expect(calculateRegularPrice(2, custom)).toBe(35_000);
+    expect(calculateRegularPrice(4, custom)).toBe(48_000);
+
+    const est = calculateEstimate(
+      { regularKg: 4, specialCounts: { blanket: 1, bedsheet: 0, sneakers: 0, 'heavy-jacket': 0 } },
+      custom,
+    );
+    expect(est.totalPrice).toBe(98_000);
+    expect(est.totalWeightKg).toBe(6);
+    expect(est.isFreeship).toBe(true);
+  });
+
+  it('unlocks freeship by total VND amount even when weight is under 5kg', () => {
+    const res = calculateEstimate({
+      regularKg: 0,
+      specialCounts: { blanket: 0, bedsheet: 0, sneakers: 4, 'heavy-jacket': 0 },
+    });
+    expect(res.totalWeightKg).toBe(2.8);
+    expect(res.totalPrice).toBe(120_000);
+    expect(res.isFreeship).toBe(true);
+  });
+
+  it('floors fractional special item counts', () => {
+    const res = calculateEstimate({
+      regularKg: 0,
+      specialCounts: { blanket: 1.9, bedsheet: 0, sneakers: 0, 'heavy-jacket': 0 },
+    });
+    expect(res.specialPrice).toBe(35_000);
+  });
 });

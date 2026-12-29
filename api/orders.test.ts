@@ -179,4 +179,22 @@ describe('POST /api/orders integration', () => {
     expect(blocked.state.statusCode).toBe(429);
     expect(blocked.state.headers['Retry-After']).toBe('60');
   });
+
+  it('rejects non-POST methods with 405 and missing customer fields with 400', async () => {
+    const getRes = createMockRes();
+    await handleOrdersRequest({ method: 'GET', headers: {} }, getRes.res, { redis: null });
+    expect(getRes.state.statusCode).toBe(405);
+
+    const badRes = createMockRes();
+    await handleOrdersRequest(
+      { method: 'POST', headers: {}, body: { customerName: '' } },
+      badRes.res,
+      {
+        redis: null,
+        supabaseUrl: 'https://demo.supabase.co',
+        supabaseKey: 'sb_publishable_demo',
+      },
+    );
+    expect(badRes.state.statusCode).toBe(400);
+  });
 });

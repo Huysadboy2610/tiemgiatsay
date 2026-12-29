@@ -103,4 +103,45 @@ describe('GET & PUT /api/pricing integration', () => {
     expect(ok.state.statusCode).toBe(200);
     expect(delSpy).toHaveBeenCalledWith(PRICING_CACHE_KEY);
   });
+
+  it('caches GET /api/pricing in Redis (MISS then HIT) with CDN Cache-Control header', async () => {
+    const { redis } = createMemoryRedis();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => [{ id: 1, min_flat_price: 30000, per_kg_price: 10000 }],
+    });
+
+    const first = createMockRes();
+    await handlePricingRequest({ method: 'GET' }, first.res, {
+      redis,
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      supabaseUrl: 'https://demo.supabase.co',
+      supabaseKey: 'sb_publishable_demo',
+    });
+    expect(first.state.statusCode).toBe(200);
+    expect(first.state.headers['X-Cache']).toBe('MISS');
+    expect(first.state.headers['Cache-Control']).toContain('s-maxage=60');
+
+    const second = createMockRes();
+    await handlePricingRequest({ method: 'GET' }, second.res, {
+      redis,
+      fetchImpl: fetchMock as unknown as typeof fetch,
+      supabaseUrl: 'https://demo.supabase.co',
+      supabaseKey: 'sb_publishable_demo',
+    });
+    expect(second.state.statusCode).toBe(200);
+    expect(second.state.headers['X-Cache']).toBe('HIT');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects unsupported HTTP methods with 405', async () => {
+    const { redis } = createMemoryRedis();
+    const res = createMockRes();
+    await handlePricingRequest({ method: 'DELETE' }, res.res, {
+      redis,
+      supabaseUrl: 'https://demo.supabase.co',
+      supabaseKey: 'sb_publishable_demo',
+    });
+    expect(res.state.statusCode).toBe(405);
+  });
 });
