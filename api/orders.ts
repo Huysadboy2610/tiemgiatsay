@@ -1,5 +1,6 @@
 import { createUpstashRedisClient, type RedisClient } from './_lib/redisClient';
 import { checkRateLimit, claimIdempotencyKey } from './_lib/rateLimit';
+import { validateOrderPayload } from './_lib/validation';
 
 export interface ApiRequest {
   method?: string;
@@ -37,11 +38,12 @@ export interface OrdersHandlerDeps {
 
 /**
  * POST /api/orders
- * Protected by:
- * 1. Redis Rate Limiting (5 orders / minute / IP)
- * 2. Redis Idempotency Guard (blocks duplicate double-click submissions via Idempotency-Key)
- * 3. Supabase RLS insert (forwards user JWT when signed in)
- * 4. Optional instant Telegram alert to shop owner
+ * Security guarantees:
+ * 1. Rate limiting (Redis + in-memory fallback): max 5 orders / minute / IP
+ * 2. Idempotency Guard (409 on duplicate Idempotency-Key)
+ * 3. Server-side JWT verification: NEVER trusts client-supplied userId
+ * 4. Strict payload validation (phone, lengths, non-negative bounds)
+ * 5. Optional instant Telegram alert to shop owner
  */
 export async function handleOrdersRequest(
   req: ApiRequest,
@@ -75,45 +77,61 @@ export async function handleOrdersRequest(
   const supabaseUrl = deps.supabaseUrl ?? process.env.VITE_SUPABASE_URL;
   const supabaseKey = deps.supabaseKey ?? process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   if (!supabaseUrl || !supabaseKey) {
-    return res.status(500).json({ error: 'Supabase environment variables not configured' });
+    console.error('[api/orders] Missing Supabase environment configuration');
+    return res.status(500).json({ error: 'Server database configuration is missing.' });
   }
 
-  const body = req.body ?? {};
+  const validated = validateOrderPayload(req.body ?? {});
+  if (!validated.ok) {
+    return res.status(400).json({ error: validated.error });
+  }
+  const orderInput = validated.data;
+
+  // Verify JWT server-side if Authorization header is sent; NEVER trust body.userId
   const authHeader = getHeader(req, 'authorization');
-  const orderCode =
-    typeof body.orderCode === 'string' && body.orderCode.trim()
-      ? body.orderCode.trim()
-      : `TN-${Date.now().toString().slice(-6)}`;
+  let verifiedUserId: string | null = null;
+  let isAdmin = false;
 
-  const channel =
-    body.channel === 'whatsapp'
-      ? 'whatsapp'
-      : body.channel === 'walk-in'
-        ? 'walk-in'
-        : 'zalo';
+  if (authHeader) {
+    if (!authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ error: 'Invalid Authorization header format.' });
+    }
+    const userRes = await fetchFn(`${supabaseUrl}/auth/v1/user`, {
+      headers: {
+        apikey: supabaseKey,
+        Authorization: authHeader,
+      },
+    });
+    if (!userRes.ok) {
+      return res.status(401).json({ error: 'Invalid or expired authentication token.' });
+    }
+    const userJson = (await userRes.json()) as {
+      id?: string;
+      app_metadata?: { role?: string };
+    };
+    verifiedUserId = userJson.id ?? null;
+    isAdmin = userJson.app_metadata?.role === 'admin';
+  }
 
-  const payload: Record<string, unknown> = {
-    order_code: orderCode,
-    customer_name: String(body.customerName ?? '').trim(),
-    phone: String(body.phone ?? '').trim(),
-    district: String(body.district ?? '').trim(),
-    address: String(body.address ?? '').trim(),
-    pickup_slot: String(body.pickupSlot ?? '').trim(),
-    scent_name: String(body.scentName ?? '').trim(),
-    items_summary: String(body.itemsSummary ?? '').trim(),
-    weight_kg: Math.max(0, Number(body.weightKg ?? 0) || 0),
-    total_price: Math.max(0, Math.round(Number(body.totalPrice ?? 0) || 0)),
+  if (orderInput.channel === 'walk-in' && !isAdmin) {
+    return res.status(403).json({ error: 'Only Admin accounts can create walk-in orders.' });
+  }
+
+  const payload = {
+    order_code: orderInput.orderCode,
+    user_id: isAdmin ? null : verifiedUserId,
+    customer_name: orderInput.customerName,
+    phone: orderInput.phone,
+    district: orderInput.district,
+    address: orderInput.address,
+    pickup_slot: orderInput.pickupSlot,
+    scent_name: orderInput.scentName,
+    items_summary: orderInput.itemsSummary,
+    weight_kg: orderInput.weightKg,
+    total_price: orderInput.totalPrice,
     status: 'received',
-    channel,
+    channel: orderInput.channel,
   };
-
-  if (typeof body.userId === 'string' && body.userId.trim()) {
-    payload.user_id = body.userId.trim();
-  }
-
-  if (!payload.customer_name || !payload.phone || !payload.address) {
-    return res.status(400).json({ error: 'Missing required customer fields' });
-  }
 
   const response = await fetchFn(`${supabaseUrl}/rest/v1/orders`, {
     method: 'POST',
@@ -127,13 +145,13 @@ export async function handleOrdersRequest(
   });
 
   if (!response.ok) {
-    return res.status(502).json({ error: 'Could not save order to database' });
+    console.error(`[api/orders] Supabase insert failed with HTTP ${response.status}`);
+    return res.status(502).json({ error: 'Could not save order to database.' });
   }
 
   const created = await response.json();
   const savedOrder = Array.isArray(created) ? created[0] : created;
 
-  // Instant Telegram alert to shop owner when configured
   const tgToken = deps.telegramBotToken ?? process.env.TELEGRAM_BOT_TOKEN;
   const tgChatId = deps.telegramChatId ?? process.env.TELEGRAM_CHAT_ID;
   if (tgToken && tgChatId) {
@@ -142,7 +160,7 @@ export async function handleOrdersRequest(
       `Khách: ${payload.customer_name} (${payload.phone})`,
       `Địa chỉ: ${payload.address} - ${payload.district}`,
       `Đồ: ${payload.items_summary} | Mùi: ${payload.scent_name}`,
-      `Tạm tính: ${Number(payload.total_price).toLocaleString('vi-VN')}đ | Hẹn: ${payload.pickup_slot}`,
+      `Tạm tính: ${payload.total_price.toLocaleString('vi-VN')}đ | Hẹn: ${payload.pickup_slot}`,
     ].join('\n');
     try {
       await fetchFn(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
@@ -151,7 +169,7 @@ export async function handleOrdersRequest(
         body: JSON.stringify({ chat_id: tgChatId, text: alertText }),
       });
     } catch {
-      // Never fail order creation if notification fails
+      console.warn('[api/orders] Telegram alert delivery failed');
     }
   }
 

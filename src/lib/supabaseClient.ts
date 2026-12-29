@@ -10,6 +10,28 @@ export function isSupabaseConfigured(): boolean {
   return Boolean(SUPABASE_URL && SUPABASE_KEY && !import.meta.env.VITEST);
 }
 
+/**
+ * In production builds, missing Supabase env vars must NEVER silently fall back
+ * to insecure localStorage auth; UI should surface a clear configuration warning.
+ */
+export function isProductionMissingSupabase(): boolean {
+  return Boolean(import.meta.env.PROD && !import.meta.env.VITEST && (!SUPABASE_URL || !SUPABASE_KEY));
+}
+
+export interface AdminRevenueSummary {
+  totalOrders: number;
+  activeOrders: number;
+  completedOrders: number;
+  totalRevenue: number;
+  actualRevenue: number;
+  pendingRevenue: number;
+  todayRevenue: number;
+  monthRevenue: number;
+  zaloRevenue: number;
+  whatsappRevenue: number;
+  walkInRevenue: number;
+}
+
 export const supabase: SupabaseClient | null = isSupabaseConfigured()
   ? createClient(SUPABASE_URL!, SUPABASE_KEY!)
   : null;
@@ -176,12 +198,12 @@ export async function submitOrderToBackend(
       headers.Authorization = `Bearer ${accessToken}`;
     }
 
+    // Security: NEVER send userId in the body; server derives user identity from verified JWT
     const apiRes = await fetch('/api/orders', {
       method: 'POST',
       headers,
       body: JSON.stringify({
         orderCode: order.id,
-        userId,
         customerName: order.customerName,
         phone: order.phone,
         district: order.district,
@@ -237,15 +259,27 @@ export async function submitOrderToBackend(
   return { ok: true, order: mapOrderRow(data as RemoteOrderRow) };
 }
 
-export async function fetchOrdersFromSupabase(): Promise<LaundryOrder[]> {
+export async function fetchOrdersFromSupabase(
+  page = 1,
+  pageSize = 50,
+): Promise<LaundryOrder[]> {
   if (!supabase) return [];
+  const from = Math.max(0, (page - 1) * pageSize);
+  const to = from + pageSize - 1;
   const { data, error } = await supabase
     .from('orders')
     .select('*')
     .order('created_at', { ascending: false })
-    .limit(200);
+    .range(from, to);
   if (error || !data) return [];
   return (data as RemoteOrderRow[]).map(mapOrderRow);
+}
+
+export async function fetchAdminRevenueSummary(): Promise<AdminRevenueSummary | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc('get_admin_revenue_summary');
+  if (error || !data) return null;
+  return data as AdminRevenueSummary;
 }
 
 export async function updateOrderStatusInSupabase(
@@ -261,23 +295,68 @@ export async function updateOrderStatusInSupabase(
 }
 
 export async function trackOrderPublicInSupabase(
-  query: string,
-): Promise<PublicTrackedOrder[]> {
-  if (!supabase) return [];
+  orderCode: string,
+  phoneLast4: string,
+): Promise<{ order: PublicTrackedOrder | null; rateLimited?: boolean }> {
+  if (!isSupabaseConfigured()) return { order: null };
+
+  try {
+    const params = new URLSearchParams({
+      code: orderCode.trim(),
+      last4: phoneLast4.replace(/\D/g, ''),
+    });
+    const apiRes = await fetch(`/api/track?${params.toString()}`);
+    if (apiRes.status === 429) return { order: null, rateLimited: true };
+    if (apiRes.ok) {
+      const json = (await apiRes.json()) as {
+        order?: {
+          order_code: string;
+          customer_label: string;
+          items_summary: string;
+          scent_name: string;
+          pickup_slot: string;
+          total_price: number;
+          status: OrderStatus;
+          created_at: string;
+        } | null;
+      };
+      if (!json.order) return { order: null };
+      return {
+        order: {
+          orderCode: json.order.order_code,
+          customerLabel: json.order.customer_label,
+          itemsSummary: json.order.items_summary,
+          scentName: json.order.scent_name,
+          pickupSlot: json.order.pickup_slot,
+          totalPrice: Number(json.order.total_price),
+          status: json.order.status,
+          createdAt: json.order.created_at,
+        },
+      };
+    }
+  } catch {
+    // Local dev fallback to direct RPC
+  }
+
+  if (!supabase) return { order: null };
   const { data, error } = await supabase.rpc('track_order_public', {
-    p_query: query.trim(),
+    p_order_code: orderCode.trim(),
+    p_phone_last4: phoneLast4.replace(/\D/g, ''),
   });
-  if (error || !Array.isArray(data)) return [];
-  return data.map((row) => ({
-    orderCode: row.order_code,
-    customerLabel: row.customer_label,
-    itemsSummary: row.items_summary,
-    scentName: row.scent_name,
-    pickupSlot: row.pickup_slot,
-    totalPrice: Number(row.total_price),
-    status: row.status as OrderStatus,
-    createdAt: row.created_at,
-  }));
+  if (error || !Array.isArray(data) || !data[0]) return { order: null };
+  const row = data[0];
+  return {
+    order: {
+      orderCode: row.order_code,
+      customerLabel: row.customer_label,
+      itemsSummary: row.items_summary,
+      scentName: row.scent_name,
+      pickupSlot: row.pickup_slot,
+      totalPrice: Number(row.total_price),
+      status: row.status as OrderStatus,
+      createdAt: row.created_at,
+    },
+  };
 }
 
 export async function fetchAddressesFromSupabase(): Promise<SavedAddress[]> {

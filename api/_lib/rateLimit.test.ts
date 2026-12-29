@@ -1,5 +1,10 @@
-import { describe, it, expect, vi } from 'vitest';
-import { checkRateLimit, claimIdempotencyKey, getOrSetCache } from './rateLimit';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import {
+  checkRateLimit,
+  claimIdempotencyKey,
+  clearMemoryRateLimits,
+  getOrSetCache,
+} from './rateLimit';
 import type { RedisClient } from './redisClient';
 
 function createMemoryRedis(): RedisClient {
@@ -53,9 +58,11 @@ describe('Redis Rate Limiting & Cache-Aside', () => {
     expect(loader).toHaveBeenCalledTimes(1);
   });
 
-  it('fails open when Redis client is null or throws an error', async () => {
-    const nullLimit = await checkRateLimit(null, 'order:1.1.1.1', 5, 60);
-    expect(nullLimit.allowed).toBe(true);
+  it('falls back to in-memory rate limiter when Redis is null or throws', async () => {
+    clearMemoryRateLimits();
+    const first = await checkRateLimit(null, 'order:1.1.1.1', 2, 60);
+    expect(first.allowed).toBe(true);
+    expect(first.source).toBe('memory-fallback');
 
     const brokenRedis: RedisClient = {
       get: vi.fn().mockRejectedValue(new Error('down')),
@@ -63,8 +70,10 @@ describe('Redis Rate Limiting & Cache-Aside', () => {
       del: vi.fn().mockRejectedValue(new Error('down')),
       incrWithExpiry: vi.fn().mockRejectedValue(new Error('down')),
     };
-    const errLimit = await checkRateLimit(brokenRedis, 'order:1.1.1.1', 5, 60);
-    expect(errLimit.allowed).toBe(true);
+    const second = await checkRateLimit(brokenRedis, 'order:1.1.1.1', 2, 60);
+    expect(second.allowed).toBe(true);
+    const thirdBlocked = await checkRateLimit(brokenRedis, 'order:1.1.1.1', 2, 60);
+    expect(thirdBlocked.allowed).toBe(false);
 
     const bypass = await getOrSetCache(null, 'k', 60, async () => 'fresh');
     expect(bypass.cacheStatus).toBe('BYPASS');

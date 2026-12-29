@@ -2,6 +2,7 @@ import { useEffect, useState, type RefObject } from 'react';
 import { Copy, MapPin, MessageCircle, Moon, Send } from 'lucide-react';
 import { SHOP_CONFIG, type ScentId } from '../config/shop';
 import { useAuth } from '../context/AuthContext';
+import { usePricing } from '../context/PricingContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import {
   buildWhatsAppUrl,
@@ -30,6 +31,7 @@ export function QuickBookingCard({
 }: QuickBookingCardProps) {
   const { lang, t } = useLanguage();
   const { user, addresses, addOrder } = useAuth();
+  const { pricingSettings } = usePricing();
 
   const shopOpen = isShopOpen();
   const isHeavyOrder = estimate.totalWeightKg > SHOP_CONFIG.heavyOrderThresholdKg;
@@ -37,13 +39,19 @@ export function QuickBookingCard({
 
   const [customerName, setCustomerName] = useState(user?.role === 'customer' ? user.name : '');
   const [phone, setPhone] = useState(user?.role === 'customer' ? user.phone : '');
+  const [submitting, setSubmitting] = useState(false);
 
+  // Sync customer info cleanly when switching accounts or logging out (prevents cross-account form leak)
   useEffect(() => {
     if (user?.role === 'customer') {
-      setCustomerName((prev) => prev || user.name);
-      setPhone((prev) => prev || user.phone);
+      setCustomerName(user.name);
+      setPhone(user.phone);
+    } else {
+      setCustomerName('');
+      setPhone('');
+      setAddress('');
     }
-  }, [user]);
+  }, [user?.id, user?.role, user?.name, user?.phone]);
   const [districtId, setDistrictId] = useState<string>(SHOP_CONFIG.districts[1].id);
   const [address, setAddress] = useState('');
   const [pickupSlotId, setPickupSlotId] = useState<string>(() =>
@@ -84,6 +92,7 @@ export function QuickBookingCard({
       estimator,
       estimate,
       scentId: selectedScent,
+      pricingSettings,
     });
 
   const validate = () => {
@@ -120,41 +129,50 @@ export function QuickBookingCard({
   };
 
   const handleZaloSubmit = async () => {
-    if (!validate()) return;
-
-    const ok = await saveLocalOrder('zalo');
-    if (!ok) return;
-    const message = buildOrderText();
-    const zaloUrl = buildZaloUrl(SHOP_CONFIG.zaloPhone);
-
-    let copied = false;
+    if (submitting || !validate()) return;
+    setSubmitting(true);
     try {
-      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-        await navigator.clipboard.writeText(message);
-        copied = true;
+      const ok = await saveLocalOrder('zalo');
+      if (!ok) return;
+      const message = buildOrderText();
+      const zaloUrl = buildZaloUrl(SHOP_CONFIG.zaloPhone);
+
+      let copied = false;
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(message);
+          copied = true;
+        }
+      } catch {
+        copied = false;
       }
-    } catch {
-      copied = false;
-    }
 
-    if (copied) {
-      setCopiedNotice(true);
-      setFallbackMessage(null);
-    } else {
-      setCopiedNotice(false);
-      setFallbackMessage(message);
-    }
+      if (copied) {
+        setCopiedNotice(true);
+        setFallbackMessage(null);
+      } else {
+        setCopiedNotice(false);
+        setFallbackMessage(message);
+      }
 
-    window.open(zaloUrl, '_blank', 'noopener,noreferrer');
+      window.open(zaloUrl, '_blank', 'noopener,noreferrer');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const handleWhatsAppSubmit = async () => {
-    if (!validate()) return;
-    const ok = await saveLocalOrder('whatsapp');
-    if (!ok) return;
-    const message = buildOrderText();
-    const waUrl = buildWhatsAppUrl(SHOP_CONFIG.whatsappPhone, message);
-    window.open(waUrl, '_blank', 'noopener,noreferrer');
+    if (submitting || !validate()) return;
+    setSubmitting(true);
+    try {
+      const ok = await saveLocalOrder('whatsapp');
+      if (!ok) return;
+      const message = buildOrderText();
+      const waUrl = buildWhatsAppUrl(SHOP_CONFIG.whatsappPhone, message);
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const summaryItemsText = estimate.hasItems
@@ -317,16 +335,18 @@ export function QuickBookingCard({
       <div className="space-y-2">
         <button
           type="button"
+          disabled={submitting}
           onClick={handleZaloSubmit}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#0E86C8] hover:bg-[#0B6DA4] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer"
+          className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#0E86C8] hover:bg-[#0B6DA4] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer disabled:opacity-60"
         >
           <MessageCircle className="w-4 h-4" />
-          <span>{t.hub.sendZalo}</span>
+          <span>{submitting ? (lang === 'vi' ? 'Đang gửi đơn...' : 'Submitting...') : t.hub.sendZalo}</span>
         </button>
         <button
           type="button"
+          disabled={submitting}
           onClick={handleWhatsAppSubmit}
-          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#ECFDF5] hover:bg-emerald-100 border border-emerald-200 text-[#059669] text-xs font-bold transition-colors cursor-pointer"
+          className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#ECFDF5] hover:bg-emerald-100 border border-emerald-200 text-[#059669] text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
         >
           <Send className="w-3.5 h-3.5" />
           <span>{t.hub.sendWhatsapp}</span>
