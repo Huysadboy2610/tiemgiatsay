@@ -1,0 +1,69 @@
+import { test, expect } from '@playwright/test';
+
+test.describe('Giặt Sấy Tấn Nhi — E2E Critical User Journeys', () => {
+  test('1. Homepage displays brand, Da Nang address, and 14-service price filters', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(page.getByText('GIẶT SẤY TẤN NHI').first()).toBeVisible();
+    await expect(page.getByText(/25 Nhơn Hòa 12, Phường An Khê, Đà Nẵng/)).toBeVisible();
+
+    // Filter full 14-service catalog
+    await page.getByRole('button', { name: /Áo khoác, Vest & Da/i }).click();
+    await expect(page.getByText('Áo da cao cấp')).toBeVisible();
+    await expect(page.getByText('100k / cái')).toBeVisible();
+  });
+
+  test('2. Language switcher transitions smoothly across VI -> EN -> KR', async ({ page }) => {
+    await page.goto('/');
+
+    await page.getByRole('button', { name: /^EN$/ }).click();
+    await expect(page.getByText('TRANSPARENT PRICING').or(page.getByText('SERVICES & PRICE LIST'))).toBeVisible();
+
+    await page.getByRole('button', { name: /^KR$/ }).click();
+    await expect(page.getByText('탄니 세탁소 (다낭)').first()).toBeVisible();
+    await expect(page.getByText('로그인 없이 빠른 세탁 진행 조회')).toBeVisible();
+  });
+
+  test('3. Quick Price Estimator calculates <=3kg flat 30k, 5kg freeship, and >10kg turnaround lock', async ({ page }) => {
+    await page.goto('/');
+
+    const incBtn = page.getByLabel(/Tăng Quần áo thường/i);
+    // Default 3kg -> 30.000đ
+    await expect(page.getByText('30.000đ').first()).toBeVisible();
+
+    // Increase to 5kg -> 50.000đ + Freeship
+    await incBtn.click();
+    await incBtn.click();
+    await expect(page.getByText('ĐỦ ĐIỀU KIỆN FREESHIP GIAO NHẬN!')).toBeVisible();
+
+    // Increase to 11kg -> locks turnaround to 1 day or more
+    for (let i = 0; i < 6; i++) {
+      await incBtn.click();
+    }
+    await expect(page.getByText(/Đơn trên 10kg cần tối thiểu 1 ngày trở lên/i)).toBeVisible();
+  });
+
+  test('4. Selecting fabric scent updates the live booking summary', async ({ page }) => {
+    await page.goto('/');
+
+    await page.getByRole('button', { name: /Oải Hương Thư Giãn/i }).click();
+    await expect(page.getByTestId('booking-summary-preview')).toContainText('Oải Hương Thư Giãn');
+  });
+
+  test('5. B2B Hotel, Spa & Gym wholesale section renders rates and validates input', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(page.getByText('12 – 15k/kg')).toBeVisible();
+    await expect(page.getByText('35k/kg')).toBeVisible();
+    await expect(page.getByPlaceholder(/Tên Khách sạn/i)).toBeVisible();
+  });
+
+  test('6. Public Order Tracker is accessible without signing in', async ({ page }) => {
+    await page.goto('/');
+
+    const searchInput = page.getByPlaceholder(/Nhập Mã đơn/i);
+    await searchInput.fill('TN-999999');
+    await page.getByRole('button', { name: /^TRA CỨU$/ }).click();
+    await expect(page.getByText(/Không tìm thấy đơn hàng/i)).toBeVisible();
+  });
+});

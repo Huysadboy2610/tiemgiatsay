@@ -203,4 +203,22 @@ describe('authStore', () => {
     expect(csv).toContain('MaDon,KhachHang,SDT');
     expect(csv).toContain(created.id);
   });
+
+  it('escapes commas and quotes cleanly in CSV export', () => {
+    const order = createOrder({
+      customerName: 'Anh "Hùng", Đà Nẵng',
+      phone: '0905123456',
+      district: 'Thanh Khê',
+      address: '25 Nhơn Hòa 12, An Khê',
+      pickupSlot: '1 ngày',
+      scentName: 'Hương Nắng Mai',
+      itemsSummary: '4 kg',
+      weightKg: 4,
+      totalPrice: 40_000,
+      channel: 'zalo',
+    });
+    const csv = buildOrdersCsv([order]);
+    expect(csv).toContain('"Anh ""Hùng"", Đà Nẵng"');
+    expect(csv).toContain('"25 Nhơn Hòa 12, An Khê"');
+  });
 });

@@ -59,6 +59,59 @@ describe('formatBookingMessage', () => {
     expect(msg).toContain('Weigh upon pickup');
     expect(msg).not.toContain('0đ');
   });
+
+  it('formats Korean (ko) booking message with Korean labels and scent', () => {
+    const estimator = {
+      regularKg: 5,
+      specialCounts: { blanket: 0, bedsheet: 0, sneakers: 1, 'heavy-jacket': 0 },
+    };
+    const estimate = calculateEstimate(estimator);
+    const msg = formatBookingMessage({
+      lang: 'ko',
+      form: {
+        customerName: '김민수',
+        phone: '010-1234-5678',
+        district: '선짜 / 미케비치',
+        address: '미케비치 호텔 802호',
+        pickupSlot: '반나절 완료 (최소 4~6시간 소요)',
+        note: '프런트에 맡겨두었습니다',
+      },
+      estimator,
+      estimate,
+      scentId: 'nhay-cam',
+    });
+
+    expect(msg).toContain('탄니 세탁소');
+    expect(msg).toContain('김민수');
+    expect(msg).toContain('무향 / 아기용');
+    expect(msg).toContain('운동화 세탁 x1');
+    expect(msg).toContain('80.000đ');
+    expect(msg).toContain('프런트에 맡겨두었습니다');
+  });
+
+  it('includes optional customer note in Vietnamese booking message', () => {
+    const estimator = {
+      regularKg: 3,
+      specialCounts: { blanket: 0, bedsheet: 0, sneakers: 0, 'heavy-jacket': 0 },
+    };
+    const msg = formatBookingMessage({
+      lang: 'vi',
+      form: {
+        customerName: 'Lan',
+        phone: '0905000111',
+        district: 'Quận Thanh Khê',
+        address: '25 Nhơn Hòa 12',
+        pickupSlot: 'Trả đồ trong 1 ngày',
+        note: 'Áo trắng giặt riêng',
+      },
+      estimator,
+      estimate: calculateEstimate(estimator),
+      scentId: 'hoa-co',
+    });
+
+    expect(msg).toContain('Ghi chú: Áo trắng giặt riêng');
+    expect(msg).toContain('Hương Hoa Cỏ');
+  });
 });
 
 describe('buildWhatsAppUrl & buildZaloUrl', () => {
