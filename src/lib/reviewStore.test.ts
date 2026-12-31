@@ -4,6 +4,7 @@ import {
   calculateAverageRating,
   hasLocalReviewForOrder,
   listLocalReviews,
+  saveLocalReviews,
 } from './reviewStore';
 import { normalizeOrderStatus } from './orderStore';
 
@@ -58,5 +59,53 @@ describe('reviewStore & 6-step order status normalization', () => {
     expect(normalizeOrderStatus('ready')).toBe('ready');
     expect(normalizeOrderStatus('completed')).toBe('completed');
     expect(normalizeOrderStatus('unknown_status')).toBe('received');
+  });
+
+  it('round-trips reviews via saveLocalReviews and listLocalReviews', () => {
+    saveLocalReviews([
+      {
+        id: 'REV-1',
+        orderCode: 'TN-5001',
+        customerLabel: 'Khách A',
+        rating: 5,
+        comment: 'Tuyệt vời',
+        createdAt: '2026-12-31T00:00:00Z',
+      },
+    ]);
+    expect(listLocalReviews()).toHaveLength(1);
+    expect(listLocalReviews()[0].orderCode).toBe('TN-5001');
+  });
+
+  it('truncates comments longer than 500 characters', () => {
+    const res = addLocalReview({
+      orderCode: 'TN-5002',
+      customerLabel: 'Khách B',
+      rating: 5,
+      comment: 'A'.repeat(600),
+    });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.review.comment.length).toBe(500);
+    }
+  });
+
+  it('defaults empty customerLabel to Khách hàng', () => {
+    const res = addLocalReview({
+      orderCode: 'TN-5003',
+      customerLabel: '   ',
+      rating: 4,
+      comment: 'Ổn',
+    });
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.review.customerLabel).toBe('Khách hàng');
+    }
+  });
+
+  it('returns 0 average for empty list and rounds average to 1 decimal place', () => {
+    expect(calculateAverageRating([])).toEqual({ average: 0, count: 0 });
+    expect(
+      calculateAverageRating([{ rating: 5 }, { rating: 5 }, { rating: 4 }]),
+    ).toEqual({ average: 4.7, count: 3 });
   });
 });
