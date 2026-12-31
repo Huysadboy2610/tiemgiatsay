@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:unit": "vitest run src/lib api/_lib",
-    "test:integration": "vitest run api/orders.test.ts api/pricing.test.ts api/track.test.ts src/components tests/integration",
+    "test:integration": "vitest run api/orders.test.ts api/pricing.test.ts api/track.test.ts api/reviews.test.ts src/components tests/integration",
     "test:e2e": "playwright test",
     "test:watch": "vitest"
   },

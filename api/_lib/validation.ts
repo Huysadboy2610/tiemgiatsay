@@ -9,7 +9,9 @@ export interface ValidatedOrderInput {
   phone: string;
   district: string;
   address: string;
+  pickupDate: string | null;
   pickupSlot: string;
+  note: string;
   scentName: string;
   itemsSummary: string;
   weightKg: number;
@@ -50,7 +52,16 @@ export function validateOrderPayload(
   if (address.length > 200) {
     return { ok: false, error: 'Address exceeds 200 characters.' };
   }
-  if (district.length > 80 || pickupSlot.length > 100 || scentName.length > 80 || itemsSummary.length > 300) {
+  const pickupDateRaw = String(body.pickupDate ?? '').trim();
+  const note = String(body.note ?? '').trim();
+  if (note.length > 300) {
+    return { ok: false, error: 'Customer note exceeds 300 characters.' };
+  }
+  if (pickupDateRaw && !/^\d{4}-\d{2}-\d{2}$/.test(pickupDateRaw)) {
+    return { ok: false, error: 'Pickup date must be in YYYY-MM-DD format.' };
+  }
+
+  if (district.length > 80 || pickupSlot.length > 140 || scentName.length > 80 || itemsSummary.length > 300) {
     return { ok: false, error: 'One or more order fields exceed maximum allowed length.' };
   }
 
@@ -84,7 +95,9 @@ export function validateOrderPayload(
       phone,
       district: district || 'Đà Nẵng',
       address,
+      pickupDate: pickupDateRaw || null,
       pickupSlot: pickupSlot || 'Trả đồ trong 1 ngày (24 giờ)',
+      note,
       scentName: scentName || 'Hương Nắng Mai',
       itemsSummary: itemsSummary || 'Cân thực tế khi nhận',
       weightKg: Number(weightKg.toFixed(2)),

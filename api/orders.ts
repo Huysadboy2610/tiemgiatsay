@@ -124,7 +124,9 @@ export async function handleOrdersRequest(
     phone: orderInput.phone,
     district: orderInput.district,
     address: orderInput.address,
+    pickup_date: orderInput.pickupDate,
     pickup_slot: orderInput.pickupSlot,
+    customer_note: orderInput.note,
     scent_name: orderInput.scentName,
     items_summary: orderInput.itemsSummary,
     weight_kg: orderInput.weightKg,
@@ -159,9 +161,13 @@ export async function handleOrdersRequest(
       `🧺 ĐƠN GIẶT MỚI: ${payload.order_code}`,
       `Khách: ${payload.customer_name} (${payload.phone})`,
       `Địa chỉ: ${payload.address} - ${payload.district}`,
+      payload.pickup_date ? `Ngày nhận: ${payload.pickup_date}` : '',
       `Đồ: ${payload.items_summary} | Mùi: ${payload.scent_name}`,
       `Tạm tính: ${payload.total_price.toLocaleString('vi-VN')}đ | Hẹn: ${payload.pickup_slot}`,
-    ].join('\n');
+      payload.customer_note ? `Ghi chú: ${payload.customer_note}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n');
     try {
       await fetchFn(`https://api.telegram.org/bot${tgToken}/sendMessage`, {
         method: 'POST',

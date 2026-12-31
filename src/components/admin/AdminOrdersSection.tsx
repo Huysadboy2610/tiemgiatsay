@@ -107,12 +107,18 @@ export function AdminOrdersSection({ onNewWalkIn }: AdminOrdersSectionProps) {
                     </span>
                   </div>
                   <div className="text-xs text-[#475569]">
-                    📍 {order.address} ({order.district}) • 🕒 {order.pickupSlot}
+                    📍 {order.address} ({order.district})
+                    {order.pickupDate ? ` • 📅 ${order.pickupDate}` : ''} • 🕒 {order.pickupSlot}
                   </div>
                   <div className="text-xs text-[#0F2942] font-medium">
                     🧺 {order.itemsSummary} • 🌸 {order.scentName} •{' '}
                     <strong className="text-[#059669]">{formatVnd(order.totalPrice)}</strong>
                   </div>
+                  {order.note && (
+                    <div className="text-xs text-amber-800 bg-[#FEF9E7] border border-[#FBBF24]/50 rounded-lg px-2.5 py-1 inline-block">
+                      📝 {order.note}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2 shrink-0">

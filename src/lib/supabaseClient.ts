@@ -1,7 +1,8 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { SavedAddress } from './addressStore';
-import type { LaundryOrder, OrderStatus } from './orderStore';
+import { normalizeOrderStatus, type LaundryOrder, type OrderStatus } from './orderStore';
 import type { PricingSettings } from './pricing';
+import type { OrderReview } from './reviewStore';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined;
 const SUPABASE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined;
@@ -51,12 +52,14 @@ interface RemoteOrderRow {
   phone: string;
   district: string;
   address: string;
+  pickup_date?: string | null;
   pickup_slot: string;
+  customer_note?: string | null;
   scent_name: string;
   items_summary: string;
   weight_kg: number;
   total_price: number;
-  status: OrderStatus;
+  status: string;
   channel: LaundryOrder['channel'];
   created_at: string;
 }
@@ -66,9 +69,12 @@ export interface PublicTrackedOrder {
   customerLabel: string;
   itemsSummary: string;
   scentName: string;
+  pickupDate?: string;
   pickupSlot: string;
+  customerNote?: string;
   totalPrice: number;
   status: OrderStatus;
+  hasReview?: boolean;
   createdAt: string;
 }
 
@@ -90,12 +96,14 @@ function mapOrderRow(row: RemoteOrderRow): LaundryOrder {
     phone: row.phone,
     district: row.district,
     address: row.address,
+    pickupDate: row.pickup_date ?? undefined,
     pickupSlot: row.pickup_slot,
+    note: row.customer_note ?? undefined,
     scentName: row.scent_name,
     itemsSummary: row.items_summary,
     weightKg: Number(row.weight_kg),
     totalPrice: Number(row.total_price),
-    status: row.status,
+    status: normalizeOrderStatus(row.status),
     channel: row.channel,
     createdAt: row.created_at,
   };
@@ -208,7 +216,9 @@ export async function submitOrderToBackend(
         phone: order.phone,
         district: order.district,
         address: order.address,
+        pickupDate: order.pickupDate,
         pickupSlot: order.pickupSlot,
+        note: order.note,
         scentName: order.scentName,
         itemsSummary: order.itemsSummary,
         weightKg: order.weightKg,
@@ -244,7 +254,9 @@ export async function submitOrderToBackend(
       phone: order.phone,
       district: order.district,
       address: order.address,
+      pickup_date: order.pickupDate ?? null,
       pickup_slot: order.pickupSlot,
+      customer_note: order.note ?? '',
       scent_name: order.scentName,
       items_summary: order.itemsSummary,
       weight_kg: order.weightKg,
@@ -314,9 +326,12 @@ export async function trackOrderPublicInSupabase(
           customer_label: string;
           items_summary: string;
           scent_name: string;
+          pickup_date?: string | null;
           pickup_slot: string;
+          customer_note?: string | null;
           total_price: number;
-          status: OrderStatus;
+          status: string;
+          has_review?: boolean;
           created_at: string;
         } | null;
       };
@@ -327,9 +342,12 @@ export async function trackOrderPublicInSupabase(
           customerLabel: json.order.customer_label,
           itemsSummary: json.order.items_summary,
           scentName: json.order.scent_name,
+          pickupDate: json.order.pickup_date ?? undefined,
           pickupSlot: json.order.pickup_slot,
+          customerNote: json.order.customer_note ?? undefined,
           totalPrice: Number(json.order.total_price),
-          status: json.order.status,
+          status: normalizeOrderStatus(json.order.status),
+          hasReview: Boolean(json.order.has_review),
           createdAt: json.order.created_at,
         },
       };
@@ -351,12 +369,102 @@ export async function trackOrderPublicInSupabase(
       customerLabel: row.customer_label,
       itemsSummary: row.items_summary,
       scentName: row.scent_name,
+      pickupDate: row.pickup_date ?? undefined,
       pickupSlot: row.pickup_slot,
+      customerNote: row.customer_note ?? undefined,
       totalPrice: Number(row.total_price),
-      status: row.status as OrderStatus,
+      status: normalizeOrderStatus(String(row.status)),
+      hasReview: Boolean(row.has_review),
       createdAt: row.created_at,
     },
   };
+}
+
+interface RemoteReviewRow {
+  id: string;
+  order_code: string;
+  customer_label: string;
+  rating: number;
+  comment: string;
+  created_at: string;
+}
+
+function mapReviewRow(row: RemoteReviewRow): OrderReview {
+  return {
+    id: row.id,
+    orderCode: row.order_code,
+    customerLabel: row.customer_label,
+    rating: Number(row.rating),
+    comment: row.comment ?? '',
+    createdAt: row.created_at,
+  };
+}
+
+export async function fetchPublicReviews(): Promise<OrderReview[]> {
+  if (!isSupabaseConfigured()) return [];
+
+  try {
+    const apiRes = await fetch('/api/reviews');
+    if (apiRes.ok) {
+      const json = (await apiRes.json()) as { reviews?: RemoteReviewRow[] };
+      if (Array.isArray(json.reviews)) {
+        return json.reviews.map(mapReviewRow);
+      }
+    }
+  } catch {
+    // Fall back to direct Supabase read in local dev
+  }
+
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from('order_reviews')
+    .select('id, order_code, customer_label, rating, comment, created_at')
+    .order('created_at', { ascending: false })
+    .limit(20);
+  if (error || !data) return [];
+  return (data as RemoteReviewRow[]).map(mapReviewRow);
+}
+
+export async function submitOrderReviewToBackend(input: {
+  orderCode: string;
+  phoneLast4: string;
+  rating: number;
+  comment: string;
+}): Promise<{ ok: boolean; review?: OrderReview; error?: string }> {
+  if (!isSupabaseConfigured()) return { ok: false, error: 'offline' };
+
+  try {
+    const apiRes = await fetch('/api/reviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(input),
+    });
+    if (apiRes.ok) {
+      const json = (await apiRes.json()) as { review?: RemoteReviewRow | null };
+      return {
+        ok: true,
+        review: json.review ? mapReviewRow(json.review) : undefined,
+      };
+    }
+    const errJson = (await apiRes.json().catch(() => ({}))) as { error?: string };
+    if ([400, 404, 409, 429].includes(apiRes.status)) {
+      return { ok: false, error: errJson.error || `HTTP ${apiRes.status}` };
+    }
+  } catch {
+    // Fall back to direct RPC in local dev
+  }
+
+  if (!supabase) return { ok: false, error: 'Supabase not available' };
+  const { data, error } = await supabase.rpc('submit_order_review', {
+    p_order_code: input.orderCode.trim(),
+    p_phone_last4: input.phoneLast4.replace(/\D/g, ''),
+    p_rating: Math.round(input.rating),
+    p_comment: input.comment.trim(),
+  });
+  if (error || !Array.isArray(data) || !data[0]) {
+    return { ok: false, error: error?.message || 'Unable to submit review' };
+  }
+  return { ok: true, review: mapReviewRow(data[0] as RemoteReviewRow) };
 }
 
 export async function fetchAddressesFromSupabase(): Promise<SavedAddress[]> {
