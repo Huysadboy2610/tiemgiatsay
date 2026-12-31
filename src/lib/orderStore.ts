@@ -1,6 +1,13 @@
 import { normalizePhone, readJson, writeJson } from './storage';
 
-export type OrderStatus = 'received' | 'washing' | 'drying' | 'delivering' | 'completed';
+export type OrderStatus =
+  | 'received'
+  | 'washing'
+  | 'drying'
+  | 'finishing'
+  | 'ready'
+  | 'completed';
+
 export type OrderChannel = 'zalo' | 'whatsapp' | 'walk-in';
 
 export interface LaundryOrder {
@@ -9,7 +16,9 @@ export interface LaundryOrder {
   phone: string;
   district: string;
   address: string;
+  pickupDate?: string;
   pickupSlot: string;
+  note?: string;
   scentName: string;
   itemsSummary: string;
   weightKg: number;
@@ -21,12 +30,31 @@ export interface LaundryOrder {
 
 const ORDERS_KEY = 'tan_nhi_orders';
 
+/** Safely maps legacy statuses (e.g. 'delivering' -> 'ready') into the 6-step workflow. */
+export function normalizeOrderStatus(raw: string): OrderStatus {
+  if (raw === 'delivering') return 'ready';
+  if (
+    raw === 'received' ||
+    raw === 'washing' ||
+    raw === 'drying' ||
+    raw === 'finishing' ||
+    raw === 'ready' ||
+    raw === 'completed'
+  ) {
+    return raw;
+  }
+  return 'received';
+}
+
 /**
  * Returns locally cached orders (used only in offline/test mode when Supabase is not configured).
  * Never injects fake seed orders into production.
  */
 export function listOrders(): LaundryOrder[] {
-  return readJson<LaundryOrder[]>(ORDERS_KEY, []);
+  return readJson<LaundryOrder[]>(ORDERS_KEY, []).map((order) => ({
+    ...order,
+    status: normalizeOrderStatus(order.status),
+  }));
 }
 
 export function listOrdersByPhone(phone: string): LaundryOrder[] {
@@ -58,7 +86,7 @@ export function updateOrderStatus(
   let updated: LaundryOrder | null = null;
   const nextList = orders.map((order) => {
     if (order.id === orderId) {
-      updated = { ...order, status: nextStatus };
+      updated = { ...order, status: normalizeOrderStatus(nextStatus) };
       return updated;
     }
     return order;
@@ -81,7 +109,7 @@ export function getCustomerPoints(phone: string): number {
 
 function escapeCsvCell(value: string | number): string {
   const str = String(value);
-  if (/[",\n]/.test(str)) {
+  if (/[",\n\r]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
@@ -94,6 +122,9 @@ export function buildOrdersCsv(orders: readonly LaundryOrder[]): string {
     'SDT',
     'KhuVuc',
     'DiaChi',
+    'NgayNhan',
+    'LichNhanTra',
+    'GhiChu',
     'ChiTietDo',
     'MuiHuong',
     'CanNangKg',
@@ -109,6 +140,9 @@ export function buildOrdersCsv(orders: readonly LaundryOrder[]): string {
       o.phone,
       o.district,
       o.address,
+      o.pickupDate ?? '',
+      o.pickupSlot,
+      o.note ?? '',
       o.itemsSummary,
       o.scentName,
       o.weightKg,

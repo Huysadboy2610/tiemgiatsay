@@ -12,6 +12,8 @@ export interface BookingFormValues {
   phone: string;
   district: string;
   address: string;
+  pickupDate?: string;
+  pickupTimeWindow?: string;
   pickupSlot: string;
   note?: string;
 }
@@ -66,13 +68,19 @@ export function formatBookingMessage(params: {
         }`
       : 'Tạm tính: Cân thực tế khi nhận đồ';
 
+    const scheduleParts = [
+      form.pickupDate?.trim() ? `Ngày ${form.pickupDate.trim()}` : '',
+      form.pickupTimeWindow?.trim() || '',
+    ].filter(Boolean);
+
     return [
       `🧺 ĐẶT LỊCH ${SHOP_CONFIG.brandName.vi}`,
       `Khách hàng: ${form.customerName.trim()}`,
       `SĐT: ${form.phone.trim()}`,
       `Khu vực: ${form.district}`,
       `Địa chỉ: ${form.address.trim()}`,
-      `Giờ nhận đồ: ${form.pickupSlot}`,
+      scheduleParts.length > 0 ? `Lịch nhận đồ: ${scheduleParts.join(' • ')}` : '',
+      `Thời gian trả: ${form.pickupSlot}`,
       `Mùi nước xả: ${scent.name.vi}`,
       `Chi tiết đồ:\n${itemsSection}`,
       priceLine,
@@ -91,6 +99,7 @@ export function formatBookingMessage(params: {
           estimate.isFreeship ? ' (무료 배송 대상)' : ''
         }`
       : '예상 금액: 수거 시 현장 계량';
+    const scheduleParts = [form.pickupDate?.trim() || '', form.pickupTimeWindow?.trim() || ''].filter(Boolean);
 
     return [
       `🧺 세탁 수거 예약 — ${SHOP_CONFIG.brandName.ko}`,
@@ -98,6 +107,7 @@ export function formatBookingMessage(params: {
       `연락처: ${form.phone.trim()}`,
       `지역: ${form.district}`,
       `주소 / 호텔명: ${form.address.trim()}`,
+      scheduleParts.length > 0 ? `수거 일정: ${scheduleParts.join(' • ')}` : '',
       `희망 일정: ${form.pickupSlot}`,
       `섬유유연제 향: ${scent.name.ko}`,
       `품목:\n${itemsSection}`,
@@ -116,6 +126,7 @@ export function formatBookingMessage(params: {
         estimate.isFreeship ? ' (Free Delivery Eligible)' : ''
       }`
     : 'Estimated: Weigh upon pickup';
+  const scheduleParts = [form.pickupDate?.trim() || '', form.pickupTimeWindow?.trim() || ''].filter(Boolean);
 
   return [
     `🧺 LAUNDRY PICKUP — ${SHOP_CONFIG.brandName.en}`,
@@ -123,6 +134,7 @@ export function formatBookingMessage(params: {
     `Phone: ${form.phone.trim()}`,
     `Area: ${form.district}`,
     `Address / Hotel: ${form.address.trim()}`,
+    scheduleParts.length > 0 ? `Pickup Schedule: ${scheduleParts.join(' • ')}` : '',
     `Pickup Time: ${form.pickupSlot}`,
     `Fabric Scent: ${scent.name.en}`,
     `Items:\n${itemsSection}`,

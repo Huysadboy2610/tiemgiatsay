@@ -11,8 +11,10 @@ import {
 } from '../lib/booking';
 import {
   getAvailablePickupSlots,
+  getDefaultPickupDateVn,
   getDefaultPickupSlotId,
   isShopOpen,
+  isValidPickupDate,
 } from '../lib/businessHours';
 import { formatVnd, type EstimateResult, type EstimatorInput } from '../lib/pricing';
 
@@ -50,10 +52,14 @@ export function QuickBookingCard({
       setCustomerName('');
       setPhone('');
       setAddress('');
+      setNote('');
     }
   }, [user?.id, user?.role, user?.name, user?.phone]);
   const [districtId, setDistrictId] = useState<string>(SHOP_CONFIG.districts[1].id);
   const [address, setAddress] = useState('');
+  const [pickupDate, setPickupDate] = useState<string>(() => getDefaultPickupDateVn());
+  const [pickupWindowId, setPickupWindowId] = useState<string>(SHOP_CONFIG.pickupTimeWindows[0].id);
+  const [note, setNote] = useState('');
   const [pickupSlotId, setPickupSlotId] = useState<string>(() =>
     getDefaultPickupSlotId(shopOpen, estimate.totalWeightKg),
   );
@@ -75,6 +81,10 @@ export function QuickBookingCard({
     SHOP_CONFIG.pickupSlots.find((s) => s.id === pickupSlotId)?.label[lang] ??
     SHOP_CONFIG.pickupSlots[0].label[lang];
 
+  const currentPickupWindow =
+    SHOP_CONFIG.pickupTimeWindows.find((w) => w.id === pickupWindowId)?.label[lang] ??
+    SHOP_CONFIG.pickupTimeWindows[0].label[lang];
+
   const currentScentName =
     SHOP_CONFIG.scents.find((s) => s.id === selectedScent)?.name[lang] ??
     SHOP_CONFIG.scents[0].name[lang];
@@ -87,7 +97,10 @@ export function QuickBookingCard({
         phone,
         district: currentDistrict,
         address,
+        pickupDate,
+        pickupTimeWindow: currentPickupWindow,
         pickupSlot: currentPickupSlot,
+        note: note.trim() || undefined,
       },
       estimator,
       estimate,
@@ -100,6 +113,14 @@ export function QuickBookingCard({
       setErrorMsg(t.hub.validationAlert);
       return false;
     }
+    if (!isValidPickupDate(pickupDate)) {
+      setErrorMsg(
+        lang === 'vi'
+          ? 'Vui lòng chọn ngày nhận đồ từ hôm nay trở đi.'
+          : 'Please choose a pickup date from today onward.',
+      );
+      return false;
+    }
     setErrorMsg('');
     return true;
   };
@@ -110,7 +131,9 @@ export function QuickBookingCard({
       phone: phone.trim(),
       district: currentDistrict,
       address: address.trim(),
-      pickupSlot: currentPickupSlot,
+      pickupDate,
+      pickupSlot: `${currentPickupWindow} • ${currentPickupSlot}`,
+      note: note.trim() || undefined,
       scentName: currentScentName,
       itemsSummary: summaryItemsText,
       weightKg: estimate.totalWeightKg,
@@ -267,6 +290,53 @@ export function QuickBookingCard({
           className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm text-[#0F2942] placeholder:text-slate-400 focus:outline-none focus:border-[#0E86C8] focus:ring-2 focus:ring-sky-100"
         />
 
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="space-y-1">
+            <label
+              htmlFor="pickup-date-input"
+              className="block text-[11px] font-bold text-[#475569]"
+            >
+              {lang === 'vi'
+                ? 'Ngày nhận đồ'
+                : lang === 'ko'
+                  ? '수거 날짜'
+                  : 'Pickup Date'}
+            </label>
+            <input
+              id="pickup-date-input"
+              type="date"
+              min={getDefaultPickupDateVn()}
+              value={pickupDate}
+              onChange={(e) => setPickupDate(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm text-[#0F2942] bg-white focus:outline-none focus:border-[#0E86C8] focus:ring-2 focus:ring-sky-100"
+            />
+          </div>
+          <div className="space-y-1">
+            <label
+              htmlFor="pickup-window-select"
+              className="block text-[11px] font-bold text-[#475569]"
+            >
+              {lang === 'vi'
+                ? 'Khung giờ nhận'
+                : lang === 'ko'
+                  ? '수거 시간대'
+                  : 'Pickup Time Window'}
+            </label>
+            <select
+              id="pickup-window-select"
+              value={pickupWindowId}
+              onChange={(e) => setPickupWindowId(e.target.value)}
+              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm text-[#0F2942] bg-white focus:outline-none focus:border-[#0E86C8] focus:ring-2 focus:ring-sky-100"
+            >
+              {SHOP_CONFIG.pickupTimeWindows.map((win) => (
+                <option key={win.id} value={win.id}>
+                  {win.label[lang]}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         <select
           value={pickupSlotId}
           onChange={(e) => setPickupSlotId(e.target.value)}
@@ -279,6 +349,22 @@ export function QuickBookingCard({
             </option>
           ))}
         </select>
+
+        <textarea
+          rows={2}
+          maxLength={300}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          aria-label={lang === 'vi' ? 'Ghi chú cho nhân viên' : 'Note for staff'}
+          placeholder={
+            lang === 'vi'
+              ? 'Ghi chú cho nhân viên (VD: giặt riêng đồ trắng, gọi trước 15 phút, để ở lễ tân...)'
+              : lang === 'ko'
+                ? '직원 메모 (예: 흰옷 분리 세탁, 도착 15분 전 연락, 프런트 보관...)'
+                : 'Note for staff (e.g. separate whites, call 15 mins before arrival, leave at reception...)'
+          }
+          className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs text-[#0F2942] placeholder:text-slate-400 focus:outline-none focus:border-[#0E86C8] focus:ring-2 focus:ring-sky-100"
+        />
 
         {isHeavyOrder && (
           <p className="text-[11px] font-semibold text-amber-700 bg-[#FEF9E7] border border-[#FBBF24] rounded-lg px-2.5 py-1.5">

@@ -24,6 +24,31 @@ export function getVietnamMonthKey(input: Date | string = new Date()): string {
   return getVietnamDateKey(input).slice(0, 7);
 }
 
+/**
+ * Default pickup date in Vietnam timezone (UTC+7):
+ * today if during open hours (07:00-23:00), or tomorrow if after 23:00.
+ */
+export function getDefaultPickupDateVn(now: Date = new Date()): string {
+  const hour = getVietnamHour(now);
+  if (hour >= SHOP_CONFIG.businessHours.closeHour) {
+    const nextDay = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+    return getVietnamDateKey(nextDay);
+  }
+  return getVietnamDateKey(now);
+}
+
+/** Validates YYYY-MM-DD pickup date is today or in the future (Vietnam timezone UTC+7). */
+export function isValidPickupDate(dateStr: string, now: Date = new Date()): boolean {
+  const trimmed = dateStr.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return false;
+  const parsed = new Date(`${trimmed}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== trimmed) {
+    return false;
+  }
+  const todayVn = getVietnamDateKey(now);
+  return trimmed >= todayVn;
+}
+
 /** Shop is open daily from 07:00 to 23:00 Vietnam time. */
 export function isShopOpen(now: Date = new Date()): boolean {
   const hour = getVietnamHour(now);

@@ -1,24 +1,36 @@
 import { useState, type FormEvent } from 'react';
 import { Gift, MapPin, PackageCheck, Plus, Trash2, X } from 'lucide-react';
-import { ORDER_STATUSES } from '../config/orderStatuses';
 import { SHOP_CONFIG } from '../config/shop';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
-import { calculateLoyaltyPoints } from '../lib/orderStore';
+import { calculateLoyaltyPoints, type LaundryOrder } from '../lib/orderStore';
 import { formatVnd } from '../lib/pricing';
+import { addLocalReview, hasLocalReviewForOrder } from '../lib/reviewStore';
 import { normalizePhone } from '../lib/storage';
+import { submitOrderReviewToBackend } from '../lib/supabaseClient';
+import { OrderProgressStepper } from './OrderProgressStepper';
+import { OrderReviewForm } from './OrderReviewForm';
 
 type CustomerTab = 'orders' | 'addresses' | 'rewards';
 
 export function CustomerOrdersModal() {
-  const { user, activePanel, closePanel, orders, addresses, addAddress, removeAddress } =
-    useAuth();
+  const {
+    user,
+    usesSupabaseAuth,
+    activePanel,
+    closePanel,
+    orders,
+    addresses,
+    addAddress,
+    removeAddress,
+  } = useAuth();
   const { lang } = useLanguage();
 
   const [tab, setTab] = useState<CustomerTab>('orders');
   const [label, setLabel] = useState('');
   const [districtId, setDistrictId] = useState<string>(SHOP_CONFIG.districts[0].id);
   const [addressText, setAddressText] = useState('');
+  const [reviewedCodes, setReviewedCodes] = useState<Record<string, boolean>>({});
 
   if (activePanel !== 'customer-orders' || !user) return null;
 
@@ -37,6 +49,48 @@ export function CustomerOrdersModal() {
     addAddress({ label: label.trim(), districtId, address: addressText.trim() });
     setLabel('');
     setAddressText('');
+  };
+
+  const handleSubmitOrderReview = async (
+    order: LaundryOrder,
+    rating: number,
+    comment: string,
+  ) => {
+    if (usesSupabaseAuth) {
+      const phoneDigits = normalizePhone(order.phone).replace(/\D/g, '');
+      const res = await submitOrderReviewToBackend({
+        orderCode: order.id,
+        phoneLast4: phoneDigits.slice(-4),
+        rating,
+        comment,
+      });
+      if (res.ok) {
+        setReviewedCodes((prev) => ({ ...prev, [order.id]: true }));
+        window.dispatchEvent(new Event('tannhi-reviews-updated'));
+      }
+      return res;
+    }
+
+    const res = addLocalReview({
+      orderCode: order.id,
+      customerLabel: user.name,
+      rating,
+      comment,
+    });
+    if (!res.ok) {
+      return {
+        ok: false,
+        error:
+          res.reason === 'duplicate'
+            ? isVi
+              ? 'Đơn hàng này đã được đánh giá rồi.'
+              : 'This order was already reviewed.'
+            : 'Invalid rating.',
+      };
+    }
+    setReviewedCodes((prev) => ({ ...prev, [order.id]: true }));
+    window.dispatchEvent(new Event('tannhi-reviews-updated'));
+    return { ok: true };
   };
 
   return (
@@ -131,7 +185,8 @@ export function CustomerOrdersModal() {
                 </div>
               ) : (
                 myOrders.map((order) => {
-                  const currentIdx = ORDER_STATUSES.findIndex((s) => s.value === order.status);
+                  const isReviewed =
+                    Boolean(reviewedCodes[order.id]) || hasLocalReviewForOrder(order.id);
                   return (
                     <div
                       key={order.id}
@@ -148,28 +203,23 @@ export function CustomerOrdersModal() {
                       </div>
                       <div className="text-xs text-[#475569]">
                         📍 {order.address} ({order.district})
+                        {order.pickupDate ? ` • 📅 ${order.pickupDate}` : ''}
                       </div>
-                      <div className="grid grid-cols-5 gap-1 pt-1">
-                        {ORDER_STATUSES.map((step, idx) => {
-                          const done = idx <= currentIdx;
-                          return (
-                            <div key={step.value} className="text-center space-y-1">
-                              <div
-                                className={`h-1.5 rounded-full ${
-                                  done ? 'bg-[#0E86C8]' : 'bg-slate-200'
-                                }`}
-                              />
-                              <div
-                                className={`text-[10px] font-bold ${
-                                  done ? 'text-[#0E86C8]' : 'text-slate-400'
-                                }`}
-                              >
-                                {isVi ? step.shortVi : step.shortEn}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
+                      {order.note && (
+                        <div className="text-xs text-amber-800 bg-[#FEF9E7] border border-[#FBBF24]/50 rounded-lg px-2.5 py-1">
+                          📝 {order.note}
+                        </div>
+                      )}
+                      <OrderProgressStepper status={order.status} lang={lang} compact />
+                      {order.status === 'completed' && (
+                        <OrderReviewForm
+                          orderCode={order.id}
+                          alreadyReviewed={isReviewed}
+                          onSubmitReview={(rating, comment) =>
+                            handleSubmitOrderReview(order, rating, comment)
+                          }
+                        />
+                      )}
                     </div>
                   );
                 })

@@ -67,4 +67,15 @@ test.describe('Giặt Sấy Tấn Nhi — E2E Critical User Journeys', () => {
     await page.getByRole('button', { name: /^TRA CỨU$/ }).click();
     await expect(page.getByText(/Không tìm thấy đơn hàng/i)).toBeVisible();
   });
+
+  test('7. Booking form provides pickup date, time window, and staff note fields', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(page.locator('#pickup-date-input')).toBeVisible();
+    await expect(page.locator('#pickup-window-select')).toBeVisible();
+    const noteBox = page.getByPlaceholder(/Ghi chú cho nhân viên/i);
+    await expect(noteBox).toBeVisible();
+    await noteBox.fill('Giặt riêng đồ trắng, gọi trước 15 phút');
+    await expect(noteBox).toHaveValue('Giặt riêng đồ trắng, gọi trước 15 phút');
+  });
 });

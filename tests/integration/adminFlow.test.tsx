@@ -117,4 +117,61 @@ describe('Admin & Customer Full-Flow Integration', () => {
       screen.queryByRole('option', { name: /Trả đồ nửa ngày/i }),
     ).not.toBeInTheDocument();
   });
+
+  it('advances an order across 6-step tracking to completed and allows submitting a 5-star review', async () => {
+    render(<App />);
+    await setupAndLoginAdmin();
+
+    // Create a walk-in order
+    fireEvent.click(screen.getByRole('button', { name: /Tạo đơn tại tiệm/i }));
+    fireEvent.change(screen.getByPlaceholderText('Nguyễn Văn A'), {
+      target: { value: 'Phạm Hoàng Nam' },
+    });
+    fireEvent.change(screen.getByPlaceholderText('0905 123 456'), {
+      target: { value: '0905333444' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Lưu đơn hàng mới/i }));
+
+    let orderCode = '';
+    await waitFor(() => {
+      const msg = screen.getByText(/Đã tạo đơn TN-/i).textContent ?? '';
+      const matched = msg.match(/TN-\d+/);
+      expect(matched).not.toBeNull();
+      orderCode = matched![0];
+    });
+
+    // Move order through new 6-step statuses -> finishing -> ready -> completed
+    fireEvent.click(screen.getByRole('button', { name: /Quản lý đơn hàng/i }));
+    const statusSelect = screen.getByLabelText(`Trạng thái đơn ${orderCode}`);
+    fireEvent.change(statusSelect, { target: { value: 'finishing' } });
+    fireEvent.change(statusSelect, { target: { value: 'ready' } });
+    fireEvent.change(statusSelect, { target: { value: 'completed' } });
+
+    // Switch back to storefront and track the completed order
+    fireEvent.click(screen.getByRole('button', { name: /Xem trang khách hàng/i }));
+    fireEvent.change(screen.getByPlaceholderText(/Mã đơn/i), {
+      target: { value: orderCode },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/4 số cuối SĐT/i), {
+      target: { value: '3444' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^TRA CỨU$/ }));
+
+    // Visual 6-step stepper and review form appear for completed order
+    expect(screen.getByTestId('order-progress-stepper')).toBeInTheDocument();
+    const reviewForm = screen.getByTestId(`review-form-${orderCode}`);
+    expect(reviewForm).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText(/Chia sẻ cảm nhận/i), {
+      target: { value: 'Giặt cực sạch và thơm mùi nắng mai!' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Gửi đánh giá/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId(`review-submitted-${orderCode}`)).toBeInTheDocument();
+    });
+    expect(
+      screen.getByText(/Giặt cực sạch và thơm mùi nắng mai!/i),
+    ).toBeInTheDocument();
+  });
 });

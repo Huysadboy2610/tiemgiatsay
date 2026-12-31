@@ -244,6 +244,32 @@ export const SHOP_CONFIG = {
     { id: 'cam-le', name: { vi: 'Quận Cẩm Lệ', en: 'Cam Le District', ko: '껌레 지역' } },
     { id: 'lien-chieu', name: { vi: 'Quận Liên Chiểu', en: 'Lien Chieu District', ko: '리엔찌에우 지역' } },
   ] as readonly DistrictOption[],
+  pickupTimeWindows: [
+    {
+      id: 'morning',
+      label: {
+        vi: 'Sáng (07:30 – 11:30)',
+        en: 'Morning (07:30 – 11:30)',
+        ko: '오전 (07:30 – 11:30)',
+      },
+    },
+    {
+      id: 'afternoon',
+      label: {
+        vi: 'Chiều (13:30 – 17:30)',
+        en: 'Afternoon (13:30 – 17:30)',
+        ko: '오후 (13:30 – 17:30)',
+      },
+    },
+    {
+      id: 'evening',
+      label: {
+        vi: 'Tối (18:00 – 22:00)',
+        en: 'Evening (18:00 – 22:00)',
+        ko: '저녁 (18:00 – 22:00)',
+      },
+    },
+  ] as const,
   pickupSlots: [
     {
       id: 'half-day',

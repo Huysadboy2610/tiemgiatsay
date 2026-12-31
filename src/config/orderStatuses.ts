@@ -1,4 +1,4 @@
-import type { OrderStatus } from '../lib/orderStore';
+import { normalizeOrderStatus, type OrderStatus } from '../lib/orderStore';
 
 export interface OrderStatusMeta {
   value: OrderStatus;
@@ -14,12 +14,12 @@ export interface OrderStatusMeta {
 export const ORDER_STATUSES: readonly OrderStatusMeta[] = [
   {
     value: 'received',
-    labelVi: 'Đã nhận đồ',
+    labelVi: 'Đã tiếp nhận',
     labelEn: 'Received',
-    labelKo: '수거 완료',
-    shortVi: 'Đã nhận',
+    labelKo: '접수 완료',
+    shortVi: 'Tiếp nhận',
     shortEn: 'Received',
-    shortKo: '수거',
+    shortKo: '접수',
     badge: 'bg-sky-50 text-[#0E86C8] border-sky-200',
   },
   {
@@ -43,27 +43,38 @@ export const ORDER_STATUSES: readonly OrderStatusMeta[] = [
     badge: 'bg-[#FEF9E7] text-amber-700 border-[#FBBF24]',
   },
   {
-    value: 'delivering',
-    labelVi: 'Đang giao',
-    labelEn: 'Delivering',
-    labelKo: '배송 중',
-    shortVi: 'Đang giao',
-    shortEn: 'Delivering',
-    shortKo: '배송',
+    value: 'finishing',
+    labelVi: 'Đang hoàn thiện',
+    labelEn: 'Finishing & Folding',
+    labelKo: '마무리·개기',
+    shortVi: 'Hoàn thiện',
+    shortEn: 'Finishing',
+    shortKo: '마무리',
+    badge: 'bg-purple-50 text-purple-700 border-purple-200',
+  },
+  {
+    value: 'ready',
+    labelVi: 'Sẵn sàng giao',
+    labelEn: 'Ready for Delivery',
+    labelKo: '배송 준비',
+    shortVi: 'Sẵn sàng giao',
+    shortEn: 'Ready',
+    shortKo: '배송준비',
     badge: 'bg-indigo-50 text-indigo-700 border-indigo-200',
   },
   {
     value: 'completed',
-    labelVi: 'Hoàn thành',
+    labelVi: 'Hoàn tất',
     labelEn: 'Completed',
     labelKo: '완료',
-    shortVi: 'Hoàn thành',
-    shortEn: 'Done',
+    shortVi: 'Hoàn tất',
+    shortEn: 'Completed',
     shortKo: '완료',
     badge: 'bg-[#ECFDF5] text-[#059669] border-emerald-200',
   },
 ] as const;
 
-export function getOrderStatusMeta(status: OrderStatus): OrderStatusMeta {
-  return ORDER_STATUSES.find((s) => s.value === status) ?? ORDER_STATUSES[0];
+export function getOrderStatusMeta(status: string): OrderStatusMeta {
+  const normalized = normalizeOrderStatus(status);
+  return ORDER_STATUSES.find((s) => s.value === normalized) ?? ORDER_STATUSES[0];
 }

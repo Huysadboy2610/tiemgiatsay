@@ -1,14 +1,17 @@
 import { useState, type FormEvent } from 'react';
-import { CheckCircle2, Search, ShieldCheck } from 'lucide-react';
-import { ORDER_STATUSES } from '../config/orderStatuses';
+import { Search, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../i18n/LanguageContext';
 import { formatVnd } from '../lib/pricing';
+import { addLocalReview, hasLocalReviewForOrder } from '../lib/reviewStore';
 import { normalizePhone } from '../lib/storage';
 import {
+  submitOrderReviewToBackend,
   trackOrderPublicInSupabase,
   type PublicTrackedOrder,
 } from '../lib/supabaseClient';
+import { OrderProgressStepper } from './OrderProgressStepper';
+import { OrderReviewForm } from './OrderReviewForm';
 
 export function OrderTrackerSection() {
   const { orders, usesSupabaseAuth } = useAuth();
@@ -74,13 +77,54 @@ export function OrderTrackerSection() {
             customerLabel: `${found.customerName.slice(0, 1)}***`,
             itemsSummary: found.itemsSummary,
             scentName: found.scentName,
+            pickupDate: found.pickupDate,
             pickupSlot: found.pickupSlot,
+            customerNote: found.note,
             totalPrice: found.totalPrice,
             status: found.status,
+            hasReview: hasLocalReviewForOrder(found.id),
             createdAt: found.createdAt,
           }
         : null,
     );
+  };
+
+  const handleTrackerReview = async (rating: number, comment: string) => {
+    if (!match) return { ok: false, error: 'Missing order' };
+    if (usesSupabaseAuth) {
+      const res = await submitOrderReviewToBackend({
+        orderCode: match.orderCode,
+        phoneLast4: phoneLast4.replace(/\D/g, ''),
+        rating,
+        comment,
+      });
+      if (res.ok) {
+        setMatch((prev) => (prev ? { ...prev, hasReview: true } : prev));
+        window.dispatchEvent(new Event('tannhi-reviews-updated'));
+      }
+      return res;
+    }
+
+    const res = addLocalReview({
+      orderCode: match.orderCode,
+      customerLabel: match.customerLabel,
+      rating,
+      comment,
+    });
+    if (!res.ok) {
+      return {
+        ok: false,
+        error:
+          res.reason === 'duplicate'
+            ? lang === 'vi'
+              ? 'Đơn hàng này đã được đánh giá rồi.'
+              : 'This order was already reviewed.'
+            : 'Invalid rating.',
+      };
+    }
+    setMatch((prev) => (prev ? { ...prev, hasReview: true } : prev));
+    window.dispatchEvent(new Event('tannhi-reviews-updated'));
+    return { ok: true };
   };
 
   const title =
@@ -193,37 +237,25 @@ export function OrderTrackerSection() {
               </div>
 
               <div className="text-xs text-[#475569]">
-                🧺 {match.itemsSummary} • 🌸 {match.scentName} • 🕒 {match.pickupSlot}
+                🧺 {match.itemsSummary} • 🌸 {match.scentName}
+                {match.pickupDate ? ` • 📅 ${match.pickupDate}` : ''} • 🕒 {match.pickupSlot}
               </div>
 
-              <div className="grid grid-cols-5 gap-1.5 pt-1">
-                {ORDER_STATUSES.map((step, idx) => {
-                  const currentIdx = ORDER_STATUSES.findIndex((s) => s.value === match.status);
-                  const done = idx <= currentIdx;
-                  const label =
-                    lang === 'vi' ? step.shortVi : lang === 'ko' ? step.shortKo : step.shortEn;
-                  return (
-                    <div key={step.value} className="text-center space-y-1.5">
-                      <div className="flex items-center justify-center">
-                        <span
-                          className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                            done ? 'bg-[#0E86C8] text-white' : 'bg-slate-100 text-slate-400'
-                          }`}
-                        >
-                          {done ? <CheckCircle2 className="w-3.5 h-3.5" /> : idx + 1}
-                        </span>
-                      </div>
-                      <div
-                        className={`text-[11px] font-bold ${
-                          done ? 'text-[#0E86C8]' : 'text-slate-400'
-                        }`}
-                      >
-                        {label}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+              {match.customerNote && (
+                <div className="text-xs text-amber-800 bg-[#FEF9E7] border border-[#FBBF24]/50 rounded-lg px-2.5 py-1.5">
+                  📝 {match.customerNote}
+                </div>
+              )}
+
+              <OrderProgressStepper status={match.status} lang={lang} />
+
+              {match.status === 'completed' && (
+                <OrderReviewForm
+                  orderCode={match.orderCode}
+                  alreadyReviewed={Boolean(match.hasReview)}
+                  onSubmitReview={handleTrackerReview}
+                />
+              )}
             </div>
           )}
         </div>

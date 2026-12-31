@@ -1,10 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
   getAvailablePickupSlots,
+  getDefaultPickupDateVn,
   getDefaultPickupSlotId,
   getVietnamDateKey,
   getVietnamMonthKey,
   isShopOpen,
+  isValidPickupDate,
 } from './businessHours';
 
 describe('businessHours (07:00 - 23:00 VN) & turnaround rules', () => {
@@ -56,5 +58,14 @@ describe('businessHours (07:00 - 23:00 VN) & turnaround rules', () => {
     const newYearVn = new Date('2026-12-31T18:00:00Z');
     expect(getVietnamDateKey(newYearVn)).toBe('2027-01-01');
     expect(getVietnamMonthKey(newYearVn)).toBe('2027-01');
+    expect(getDefaultPickupDateVn(newYearVn)).toBe('2027-01-01');
+  });
+
+  it('validates pickup dates strictly against Vietnam today (rejects past dates and bad format)', () => {
+    const now = new Date('2026-12-31T03:00:00Z'); // 10:00 VN on 2026-12-31
+    expect(isValidPickupDate('2026-12-31', now)).toBe(true);
+    expect(isValidPickupDate('2027-01-02', now)).toBe(true);
+    expect(isValidPickupDate('2026-12-30', now)).toBe(false);
+    expect(isValidPickupDate('invalid-date', now)).toBe(false);
   });
 });

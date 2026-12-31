@@ -89,7 +89,7 @@ describe('formatBookingMessage', () => {
     expect(msg).toContain('프런트에 맡겨두었습니다');
   });
 
-  it('includes optional customer note in Vietnamese booking message', () => {
+  it('includes pickupDate, pickupTimeWindow, and customer note in Vietnamese booking message', () => {
     const estimator = {
       regularKg: 3,
       specialCounts: { blanket: 0, bedsheet: 0, sneakers: 0, 'heavy-jacket': 0 },
@@ -101,6 +101,8 @@ describe('formatBookingMessage', () => {
         phone: '0905000111',
         district: 'Quận Thanh Khê',
         address: '25 Nhơn Hòa 12',
+        pickupDate: '2027-01-05',
+        pickupTimeWindow: 'Sáng (07:30 – 11:30)',
         pickupSlot: 'Trả đồ trong 1 ngày',
         note: 'Áo trắng giặt riêng',
       },
@@ -109,6 +111,7 @@ describe('formatBookingMessage', () => {
       scentId: 'hoa-co',
     });
 
+    expect(msg).toContain('Lịch nhận đồ: Ngày 2027-01-05 • Sáng (07:30 – 11:30)');
     expect(msg).toContain('Ghi chú: Áo trắng giặt riêng');
     expect(msg).toContain('Hương Hoa Cỏ');
   });
