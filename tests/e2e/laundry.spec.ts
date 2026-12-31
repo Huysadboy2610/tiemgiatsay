@@ -150,29 +150,30 @@ test.describe('Giặt Sấy Tấn Nhi — E2E Critical User Journeys', () => {
     await expect(booking.locator('[role="alert"]')).toContainText(/hôm nay trở đi/i);
   });
 
-  test('16. Service catalog filters Bedding, Curtains & Towels accurately', async ({ page }) => {
+  test('16. Service catalog filters By Weight & Curtains accurately', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: /Chăn, Rèm & Khăn/i }).click();
-    await expect(page.getByText('Rèm cửa tháo lắp tại nhà')).toBeVisible();
-    await expect(page.getByText('35k / kg')).toBeVisible();
+    const catalog = page.locator('#bang-gia');
+    await catalog.getByRole('button', { name: /Giặt theo kg & Rèm/i }).click();
+    await expect(catalog.getByText('Rèm cửa tháo lắp tại nhà', { exact: true })).toBeVisible();
+    await expect(catalog.getByText('35k / kg', { exact: true })).toBeVisible();
   });
 
   test('17. Service catalog filters Shoes, Pillows, Ironing & Mold treatment', async ({ page }) => {
     await page.goto('/');
     const catalog = page.locator('#bang-gia');
     await catalog.getByRole('button', { name: /Giày, Gối, Ủi & Xử lý mốc/i }).click();
-    await expect(catalog.getByText('Ủi quần áo')).toBeVisible();
-    await expect(catalog.getByText('5k / cái')).toBeVisible();
-    await expect(catalog.getByText('Ruột gối')).toBeVisible();
+    await expect(catalog.getByText('Ủi quần áo', { exact: true })).toBeVisible();
+    await expect(catalog.getByText('5k / cái', { exact: true })).toBeVisible();
+    await expect(catalog.getByText('Ruột gối', { exact: true })).toBeVisible();
   });
 
   test('18. Service catalog All tab displays full 14 services', async ({ page }) => {
     await page.goto('/');
     const catalog = page.locator('#bang-gia');
     await catalog.getByRole('button', { name: /Tất cả/i }).click();
-    await expect(catalog.getByText('Giặt sấy đồ thường')).toBeVisible();
-    await expect(catalog.getByText('Áo da cao cấp')).toBeVisible();
-    await expect(catalog.getByText('Gấu bông các cỡ')).toBeVisible();
+    await expect(catalog.getByText('Giặt sấy quần áo thường', { exact: true })).toBeVisible();
+    await expect(catalog.getByText('Áo da cao cấp', { exact: true })).toBeVisible();
+    await expect(catalog.getByText('Gấu bông', { exact: true })).toBeVisible();
   });
 
   test('19. Customer registration creates account and autofills booking form', async ({ page }) => {
@@ -379,7 +380,8 @@ test.describe('Giặt Sấy Tấn Nhi — E2E Critical User Journeys', () => {
     await page.goto('/');
 
     const faqSection = page.locator('#hoi-dap');
-    const secondFaq = faqSection.locator('button[aria-expanded="false"]').first();
+    const secondFaq = faqSection.locator('button[aria-expanded]').nth(1);
+    await expect(secondFaq).toHaveAttribute('aria-expanded', 'false');
     await secondFaq.click();
     await expect(secondFaq).toHaveAttribute('aria-expanded', 'true');
 
