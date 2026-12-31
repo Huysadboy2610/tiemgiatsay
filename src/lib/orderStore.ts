@@ -66,11 +66,16 @@ export function createOrder(
   input: Omit<LaundryOrder, 'id' | 'status' | 'createdAt'>,
 ): LaundryOrder {
   const orders = listOrders();
-  const suffix = String(Date.now()).slice(-4);
+  let suffixNum = Number(String(Date.now()).slice(-4));
+  let id = `TN-${String(suffixNum).padStart(4, '0')}`;
+  while (orders.some((o) => o.id === id)) {
+    suffixNum = (suffixNum + 1) % 10000;
+    id = `TN-${String(suffixNum).padStart(4, '0')}`;
+  }
   const newOrder: LaundryOrder = {
     ...input,
     phone: normalizePhone(input.phone),
-    id: `TN-${suffix}`,
+    id,
     status: 'received',
     createdAt: new Date().toISOString(),
   };
